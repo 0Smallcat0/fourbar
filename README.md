@@ -13,7 +13,7 @@ Windows Forms 程式（C#、.NET 10），用來分析平面四連桿機構：拖
 3. 執行 `FourBar.exe`，程式以繁體中文開啟。
 4. 想一次看完所有功能：按「說明 → 示範導覽」（快速鍵 **Ctrl+T**），依畫面右側小視窗的說明按「下一步」。
 
-示範導覽共 10 步，每次都從固定的設計與固定的搜尋設定開始，所以每次看到的畫面和數字都相同。可用 ← → 鍵換步、Esc 結束。
+示範導覽共 11 步，每次都從固定的設計與固定的搜尋設定開始，所以每次看到的畫面和數字都相同。可用 ← → 鍵換步、Esc 結束。
 
 資料存放位置：設計資料庫 `%APPDATA%\FourBar\fourbar.db`（SQLite），語言設定 `%APPDATA%\FourBar\settings.txt`。刪除這兩個檔案就回到第一次執行的狀態。
 
@@ -27,6 +27,7 @@ Windows Forms 程式（C#、.NET 10），用來分析平面四連桿機構：拖
 | 函數合成 | 三組輸入／輸出角算出連桿長度（Freudenstein），並偵測分支缺陷 | 工具 → 函數合成（Ctrl+M）→ 按「合成」；把三組輸出角改成 10、80、20 再合成，會出現紅色的分支缺陷警告 |
 | 過關挑戰 | 有編號的謎題：調整機構讓連桿點曲線通過五個關卡；每一題的最佳分數存進資料庫 | 工具 → 過關挑戰（Ctrl+J）→ 拖曳 B、P、O4 或改曲柄長度；按「顯示一個解答」可看隱藏的答案 |
 | 設計資料庫 | SQLite 資料庫：儲存、重新命名、刪除、載入、與目前設計比較；仍可匯入與匯出 `.fbar` 文字檔 | 檔案 → 設計資料庫（Ctrl+L）→ 「將目前設計另存…」→ 選一筆 →「重新命名…」「與目前設計比較」「載入編輯器」 |
+| 復原與重做 | 拖曳關節、數字框與滑桿修改、載入設計、套用合成結果都可以復原與重做（一次拖曳或同一個數字框連續修改算一步，最多 200 步） | 拖曳點 B 後按 Ctrl+Z 回到拖曳前的桿長，按 Ctrl+Y 再做一次；也可用「編輯」選單 |
 | 輸出 | 一頁式列印報告（含預覽）、360 步 CSV 表、PNG 圖片 | 檔案 → 列印預覽（Ctrl+Shift+P）；匯出 CSV（Ctrl+E）、匯出 PNG（Ctrl+G） |
 
 ### 路徑合成
@@ -99,6 +100,7 @@ dotnet run --project src/FourBar -c Release -- --shot "$PWD\docs\img"
 | 與設計檔比較 | Ctrl+K |
 | 過關挑戰 | Ctrl+J |
 | 示範導覽 | Ctrl+T |
+| 復原、重做 | Ctrl+Z、Ctrl+Y |
 
 「範例」選單可載入經典機構，包括 Hoeken 與 Chebyshev 直線機構。第一次執行時，這些範例會放進設計資料庫（只放一次，刪掉的不會再出現）。
 
@@ -142,18 +144,19 @@ Freudenstein 方程式 `-K1·cos φ + K2·cos ψ + K3 = cos(φ - ψ)`，其中 `
 | `Challenge.cs` | 謎題產生與計分 |
 | `DesignStore.cs` | 設計檔格式、檢查與內建範例 |
 | `DesignDb.cs` | SQLite 設計資料庫與過關最佳分數（ADO.NET，參數化查詢） |
+| `History.cs` | 復原與重做的兩個堆疊（最多 200 步） |
 | `Loc.cs`、`Zh.cs` | 語言切換與繁體中文對照表 |
 | `MechanismView.cs`、`ChartRenderer.cs` | 繪圖，螢幕、圖片匯出與印表機共用 |
 | `MainForm.cs`、`PathForm.cs`、`SynthesisForm.cs`、`LibraryForm.cs`、`CompareForm.cs`、`ChallengeForm.cs`、`TourForm.cs` | 各視窗 |
 | `CanvasPanel.cs`、`PlotPanel.cs`、`PreviewPanel.cs`、`Motion.cs` | 互動控制項與動畫 |
 | `ReportPrinter.cs` | 列印報告 |
-| `SelfTest.cs`、`InteractionTest.cs`、`LangTest.cs`、`DbTest.cs`、`TourTest.cs`、`ScreenShots.cs` | 檢查與文件圖片 |
+| `SelfTest.cs`、`InteractionTest.cs`、`LangTest.cs`、`DbTest.cs`、`UndoTest.cs`、`TourTest.cs`、`ScreenShots.cs` | 檢查與文件圖片 |
 
 視窗全部用程式碼建立（沒有設計工具產生的檔案）。
 
 ## 測試
 
-自我測試涵蓋：隨機機構的迴路閉合、速度與加速度對數值微分、Grashof 分類、死點、兩種合成法、設計檔格式、資料庫（暫存資料庫檔上的儲存、重新命名、刪除、分數、SQL 注入字串、連線關閉）、中英文介面的版面（無截斷、無重疊）與完整翻譯、示範導覽的每一步、列印頁面、謎題規則，以及真實控制項上的滑鼠與鍵盤處理。最新結果：[docs/selftest-result-2026-11-28.txt](docs/selftest-result-2026-11-28.txt)（87 項全部通過）。
+自我測試涵蓋：隨機機構的迴路閉合、速度與加速度對數值微分、Grashof 分類、死點、兩種合成法、設計檔格式、資料庫（暫存資料庫檔上的儲存、重新命名、刪除、分數、SQL 注入字串、連線關閉）、中英文介面的版面（無截斷、無重疊）與完整翻譯、復原與重做（滑鼠拖曳、數字框、滑桿、載入設計、選單）、示範導覽的每一步、列印頁面、謎題規則，以及真實控制項上的滑鼠與鍵盤處理。最新結果：[docs/selftest-result-2026-11-28.txt](docs/selftest-result-2026-11-28.txt)（114 項全部通過）。
 
 ---
 
@@ -168,7 +171,7 @@ A Windows Forms app (C#, .NET 10) for planar four-bar linkages: drag a mechanism
 1. Download `FourBar-win-x64.zip` from the [Releases page](https://github.com/0Smallcat0/fourbar/releases/latest).
 2. Unzip it to any folder (the folder is self-contained).
 3. Run `FourBar.exe`.
-4. For a guided look at every feature press **Help → Demo tour** (Ctrl+T) and click Next. The tour has 10 steps and always starts from the same designs and the same search settings, so the numbers are the same every time.
+4. For a guided look at every feature press **Help → Demo tour** (Ctrl+T) and click Next. The tour has 11 steps and always starts from the same designs and the same search settings, so the numbers are the same every time.
 
 The design library is the SQLite file `%APPDATA%\FourBar\fourbar.db`; the language setting is `%APPDATA%\FourBar\settings.txt`.
 
@@ -182,8 +185,9 @@ The design library is the SQLite file `%APPDATA%\FourBar\fourbar.db`; the langua
 | Function synthesis | Three input/output angle pairs to link lengths (Freudenstein), with branch-defect detection |
 | Gate challenge | Numbered puzzles: shape the linkage until its coupler curve passes through five gates; the best score of each puzzle is stored |
 | Design library | SQLite database: save, rename, delete, load and compare designs; `.fbar` text files can still be imported and exported |
+| Undo and redo | Joint drags, number-box and slider edits, loading a design and using a synthesis result can be undone and redone (a drag, or a run of edits in one number box, is one step; up to 200 steps) |
 | Output | One-page printed report with preview, 360-step CSV table, PNG picture |
-| Demo tour | Help → Demo tour: ten steps that open each feature with fixed data |
+| Demo tour | Help → Demo tour: eleven steps that open each feature with fixed data |
 | Languages | Traditional Chinese (default) and English, switched at run time |
 
 To reproduce a feature: Tools → Path synthesis (Ctrl+D), shape "Ellipse", Find mechanism, Use this mechanism; Tools → Function synthesis (Ctrl+M), Synthesize; Tools → Gate challenge (Ctrl+J), drag the joints or press Show a solution; File → Design library (Ctrl+L), Save current as..., Rename, Compare with current; File → Print preview (Ctrl+Shift+P).
@@ -238,6 +242,7 @@ Keys act on the drawing after you click it. The colour of the coupler shows the 
 | Compare with a design file | Ctrl+K |
 | Gate challenge | Ctrl+J |
 | Demo tour | Ctrl+T |
+| Undo, redo | Ctrl+Z, Ctrl+Y |
 
 The **Examples** menu loads classic mechanisms, including the Hoeken and Chebyshev straight-line linkages. On the first run the examples are also put into the design library (once; a deleted one does not come back).
 
@@ -281,15 +286,16 @@ A coupler curve keeps its shape when the mechanism is moved, rotated or scaled, 
 | `Challenge.cs` | Puzzle generation and scoring |
 | `DesignStore.cs` | Design file format, validation, built-in examples |
 | `DesignDb.cs` | SQLite design library and best gate-challenge scores (ADO.NET, parameterised statements) |
+| `History.cs` | The undo and redo stacks (up to 200 steps) |
 | `Loc.cs`, `Zh.cs` | Language switch and the Traditional Chinese table |
 | `MechanismView.cs`, `ChartRenderer.cs` | Drawing, shared by screen, picture export and printer |
 | `MainForm.cs`, `PathForm.cs`, `SynthesisForm.cs`, `LibraryForm.cs`, `CompareForm.cs`, `ChallengeForm.cs`, `TourForm.cs` | Windows |
 | `CanvasPanel.cs`, `PlotPanel.cs`, `PreviewPanel.cs`, `Motion.cs` | Interactive controls and animation |
 | `ReportPrinter.cs` | The printed report |
-| `SelfTest.cs`, `InteractionTest.cs`, `LangTest.cs`, `DbTest.cs`, `TourTest.cs`, `ScreenShots.cs` | Checks and documentation pictures |
+| `SelfTest.cs`, `InteractionTest.cs`, `LangTest.cs`, `DbTest.cs`, `UndoTest.cs`, `TourTest.cs`, `ScreenShots.cs` | Checks and documentation pictures |
 
 The windows are built in code (no designer files).
 
 ## Tests
 
-The self test covers loop closure on random linkages, velocity and acceleration against numerical derivatives, Grashof classification, dead points, both synthesis methods, the design file format, the database (save, rename, delete, scores, SQL-injection strings, closed connections on a temporary database file), the layout of every window in both languages (no clipped or overlapping text) and the completeness of the translation, every step of the demo tour, the printed page, the puzzle rules, and mouse and keyboard handling on the real controls. Latest result: [docs/selftest-result-2026-11-28.txt](docs/selftest-result-2026-11-28.txt) (87 checks passed).
+The self test covers loop closure on random linkages, velocity and acceleration against numerical derivatives, Grashof classification, dead points, both synthesis methods, the design file format, the database (save, rename, delete, scores, SQL-injection strings, closed connections on a temporary database file), the layout of every window in both languages (no clipped or overlapping text) and the completeness of the translation, undo and redo (mouse drags, number boxes, slider, loading a design, the menu), every step of the demo tour, the printed page, the puzzle rules, and mouse and keyboard handling on the real controls. Latest result: [docs/selftest-result-2026-11-28.txt](docs/selftest-result-2026-11-28.txt) (114 checks passed).

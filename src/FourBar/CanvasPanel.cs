@@ -18,6 +18,7 @@ namespace FourBar
         public double Theta2;                           // current input angle (rad)
         public event Action<double> AngleDragged;       // raised while the user turns the crank
         public event Action ModelDragged;               // raised after a joint was dragged and the model changed
+        public event Action DragStarted;                // raised when a joint is grabbed, before the model changes (for undo)
         public event Action<int> StepKey;               // arrow keys: step in degrees
         public event Action PlayKey;                    // space bar
 
@@ -87,7 +88,8 @@ namespace FourBar
             else if (e.Button == MouseButtons.Left)
             {
                 drag = HitTest(e.Location);
-                if (drag == Drag.Crank) TurnCrank(e.Location); else Cursor = Cursors.Hand;
+                if (drag == Drag.Crank) TurnCrank(e.Location);
+                else { Cursor = Cursors.Hand; if (DragStarted != null) DragStarted(); }
             }
         }
 

@@ -232,6 +232,18 @@ namespace FourBar
                 },
                 new Step
                 {
+                    Title = "Undo and redo",
+                    Text = "Edit > Undo (Ctrl+Z) and Redo (Ctrl+Y) go back and forward through your changes. A joint drag, a run of edits in one number box, loading a design and using a synthesis result each count as one step. This step set the crank length to 60 and then pressed Undo: the crank is back at 40 and Redo would bring the 60 back.",
+                    Enter = t =>
+                    {
+                        t.main.TourSetup(new Linkage(), "Crank-rocker (default)", "Crank-rocker (default)", 40, null);
+                        t.main.TourSetup(new Linkage { R2 = 60 }, "Crank-rocker (default)", "Crank-rocker (default)", 40, null);
+                        t.main.Undo();
+                        return Task.FromResult(0);
+                    }
+                },
+                new Step
+                {
                     Title = "End of the tour",
                     Text = "That was the tour. Drag the joints or type numbers in the main window, switch the language in the Language menu, or run the tour again from the Help menu.",
                     Enter = t => { t.main.TourSetup(new Linkage(), "Crank-rocker (default)", "Crank-rocker (default)", 40, null); return Task.FromResult(0); }

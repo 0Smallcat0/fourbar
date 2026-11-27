@@ -35,6 +35,17 @@ namespace FourBar
         PointF[] target;                       // path from the path synthesis, drawn dashed
         PrintDocument report;
 
+        // undo and redo: a drag, or a run of edits of one number box, is one step
+        readonly History history = new History();
+        DesignState pendingDrag;
+        object lastEditSource;
+        long lastEditTick;
+        bool restoring;
+        ToolStripMenuItem miUndo, miRedo;
+        /// <summary>Milliseconds; the self test replaces it to control the time between two edits.</summary>
+        internal static Func<long> Clock = () => Environment.TickCount64;
+        const long EditGroupMs = 1000;
+
         public MainForm()
         {
             Font = Loc.Ui();
@@ -71,6 +82,12 @@ namespace FourBar
             file.DropDownItems.Add(new ToolStripSeparator());
             file.DropDownItems.Add(Item(Loc.T("E&xit"), Keys.Alt | Keys.F4, (s, e) => Close()));
 
+            ToolStripMenuItem edit = new ToolStripMenuItem(Loc.T("E&dit"));
+            miUndo = Item(Loc.T("&Undo"), Keys.Control | Keys.Z, (s, e) => Undo());
+            miRedo = Item(Loc.T("&Redo"), Keys.Control | Keys.Y, (s, e) => Redo());
+            edit.DropDownItems.AddRange(new ToolStripItem[] { miUndo, miRedo });
+            edit.DropDownOpening += (s, e) => UpdateEditMenu();
+
             ToolStripMenuItem examples = new ToolStripMenuItem(Loc.T("&Examples"));
             foreach (KeyValuePair<string, Linkage> ex in DesignStore.ExampleKeys())
             {
@@ -95,7 +112,8 @@ namespace FourBar
             ToolStripMenuItem en = Item("English", Keys.None, (s, e) => SetLanguage(false));
             zh.Checked = Loc.Chinese; en.Checked = !Loc.Chinese;
             language.DropDownItems.AddRange(new ToolStripItem[] { zh, en });
-            menu.Items.AddRange(new ToolStripItem[] { file, examples, tools, help, language });
+            menu.Items.AddRange(new ToolStripItem[] { file, edit, examples, tools, help, language });
+            UpdateEditMenu();
             MainMenuStrip = menu;
 
             StatusStrip status = new StatusStrip();
@@ -112,7 +130,7 @@ namespace FourBar
             AddRow(gLinks, 2, Loc.T("Coupler  r3"), 1, 300, 1, model.R3, out nudR3, out tbR3, v => model.R3 = v);
             AddRow(gLinks, 3, Loc.T("Rocker  r4"), 1, 300, 1, model.R4, out nudR4, out tbR4, v => model.R4 = v);
             chkCrossed = new CheckBox { Text = Loc.T("Crossed assembly (other branch)"), Left = 10, Top = 168, Width = 290 };
-            chkCrossed.CheckedChanged += (s, e) => { if (!updating) { model.Branch = chkCrossed.Checked ? -1 : 1; RefreshAll(); } };
+            chkCrossed.CheckedChanged += (s, e) => { if (!updating) { BeginEdit(chkCrossed); model.Branch = chkCrossed.Checked ? -1 : 1; RefreshAll(); } };
             gLinks.Controls.Add(chkCrossed);
 
             GroupBox gPoint = new GroupBox { Text = Loc.T("Coupler point P"), Width = 310, Height = 104 };
@@ -152,7 +170,12 @@ namespace FourBar
             split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
             canvas = new CanvasPanel { Dock = DockStyle.Fill };
             canvas.AngleDragged += a => SetAngle(a);
-            canvas.ModelDragged += () => { SyncModelControls(); RefreshAnalysis(); };
+            canvas.DragStarted += () => pendingDrag = State();
+            canvas.ModelDragged += () =>
+            {
+                if (pendingDrag != null) { history.Record(pendingDrag); pendingDrag = null; lastEditSource = null; UpdateEditMenu(); }   // the first real change of a drag
+                SyncModelControls(); RefreshAnalysis();
+            };
             canvas.StepKey += degrees => { Pause(); StepAngle(degrees); };
             canvas.PlayKey += TogglePlay;
             TabControl tabs = new TabControl { Dock = DockStyle.Fill };
@@ -180,6 +203,13 @@ namespace FourBar
 
         /// <summary>Switch the interface language: the whole window is built again in the new language around the same design.</summary>
         internal Linkage Design { get { return model; } }
+        internal CanvasPanel Canvas { get { return canvas; } }
+        internal PointF[] TargetPath { get { return target; } }
+        internal NumericUpDown CrankBox { get { return nudR2; } }
+        internal NumericUpDown GroundBox { get { return nudD; } }
+        internal TrackBar CrankSlider { get { return tbR2; } }
+        internal ToolStripMenuItem UndoItem { get { return miUndo; } }
+        internal ToolStripMenuItem RedoItem { get { return miRedo; } }
         internal string DesignName { get { return designName; } }
 
         internal void SetLanguage(bool chinese)
@@ -240,6 +270,7 @@ namespace FourBar
             n.ValueChanged += (s, e) =>
             {
                 if (updating) return;
+                BeginEdit(n);
                 updating = true; SetSlider(t, (double)n.Value); updating = false;
                 setter((double)n.Value); RefreshAll();
             };
@@ -247,6 +278,7 @@ namespace FourBar
             t.Scroll += (s, e) =>
             {
                 if (updating) return;
+                BeginEdit(n);
                 updating = true; n.Value = t.Value; updating = false;
                 setter(t.Value); RefreshAll();
             };
@@ -294,6 +326,11 @@ namespace FourBar
         /// <param name="key">English key of a name the program made up (translated again when the language changes); null for a name the user chose.</param>
         public void LoadModel(Linkage m, string name, PointF[] path = null, string key = null)
         {
+            if (!restoring)
+            {
+                DesignState incoming = new DesignState { Model = m, Name = name, Key = key, Target = path };
+                if (!State().SameAs(incoming)) { history.Record(State()); lastEditSource = null; UpdateEditMenu(); }
+            }
             model = m;
             designName = name;
             designKey = key;
@@ -308,6 +345,68 @@ namespace FourBar
             SyncModelControls();
             theta2 = FirstValidAngle(0.6);
             RefreshAll();
+        }
+
+        // ---------------------------------------------------------------- undo and redo
+        DesignState State()
+        {
+            return new DesignState { Model = model.Clone(), Name = designName, Key = designKey, Target = target };
+        }
+
+        /// <summary>Call before a number box, slider or check box changes the design: the first edit of a run (same control, less than a second apart) records the old state.</summary>
+        void BeginEdit(object source)
+        {
+            long now = Clock();
+            if (!(ReferenceEquals(lastEditSource, source) && now - lastEditTick < EditGroupMs)) { history.Record(State()); UpdateEditMenu(); }
+            lastEditSource = source; lastEditTick = now;
+        }
+
+        void UpdateEditMenu()
+        {
+            if (miUndo != null) miUndo.Enabled = history.CanUndo;
+            if (miRedo != null) miRedo.Enabled = history.CanRedo;
+        }
+
+        internal bool CanUndo { get { return history.CanUndo; } }
+        internal bool CanRedo { get { return history.CanRedo; } }
+
+        /// <summary>Go back one step (Ctrl+Z). Returns false when there is nothing to undo.</summary>
+        internal bool Undo()
+        {
+            DesignState back = history.Undo(State());
+            if (back == null) return false;
+            Restore(back);
+            return true;
+        }
+
+        internal bool Redo()
+        {
+            DesignState forward = history.Redo(State());
+            if (forward == null) return false;
+            Restore(forward);
+            return true;
+        }
+
+        /// <summary>Put a remembered design back; the crank angle and the view stay as they are.</summary>
+        void Restore(DesignState s)
+        {
+            restoring = true;
+            try
+            {
+                model = s.Model.Clone();
+                designKey = s.Key;
+                designName = s.Key != null ? Loc.T(s.Key) : s.Name;
+                target = s.Target;
+                canvas.Model = model;
+                foreach (PlotPanel p in plots) p.Model = model;
+                updating = true;
+                chkTarget.Enabled = target != null;
+                updating = false;
+                canvas.View.Target = chkTarget.Checked ? target : null;
+                SyncModelControls();
+                RefreshAll();
+            }
+            finally { restoring = false; lastEditSource = null; UpdateEditMenu(); }
         }
 
         void Set(NumericUpDown n, TrackBar t, double v)

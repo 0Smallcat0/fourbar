@@ -272,6 +272,11 @@ namespace FourBar
 
             // ---------------------------------------------------------------- demo tour
             { "&Demo tour", "示範導覽(&D)" },
+            { "E&dit", "編輯(&D)" },
+            { "&Undo", "復原(&U)" },
+            { "&Redo", "重做(&R)" },
+            { "Undo and redo", "復原與重做" },
+            { "Edit > Undo (Ctrl+Z) and Redo (Ctrl+Y) go back and forward through your changes. A joint drag, a run of edits in one number box, loading a design and using a synthesis result each count as one step. This step set the crank length to 60 and then pressed Undo: the crank is back at 40 and Redo would bring the 60 back.", "「編輯 → 復原」（Ctrl+Z）與「重做」（Ctrl+Y）可以在你的修改之間往回與往前。拖曳一次關節、在同一個數字框連續修改、載入一個設計、套用一個合成結果，各算一步。這一步先把曲柄長度設成 60，再按「復原」：曲柄回到 40，按「重做」會再變回 60。" },
             { "Demo tour", "示範導覽" },
             { "< Back", "< 上一步" },
             { "Next >", "下一步 >" },

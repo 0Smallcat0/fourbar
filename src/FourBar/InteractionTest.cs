@@ -19,13 +19,13 @@ namespace FourBar
             Charts(check);
         }
 
-        static void Send(Control control, string handler, object args)
+        internal static void Send(Control control, string handler, object args)
         {
             MethodInfo method = control.GetType().GetMethod(handler, BindingFlags.Instance | BindingFlags.NonPublic);
             method.Invoke(control, new[] { args });
         }
 
-        static void Mouse(Control c, string handler, MouseButtons button, PointF at, int wheel = 0)
+        internal static void Mouse(Control c, string handler, MouseButtons button, PointF at, int wheel = 0)
         {
             Send(c, handler, new MouseEventArgs(button, 1, (int)Math.Round(at.X), (int)Math.Round(at.Y), wheel));
         }
