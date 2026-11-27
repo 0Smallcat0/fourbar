@@ -87,6 +87,7 @@ namespace FourBar
             tools.DropDownItems.Add(Item(Loc.T("&Reset view"), Keys.Control | Keys.R, (s, e) => canvas.ResetView()));
             tools.DropDownItems.Add(Item(Loc.T("Run &self test"), Keys.None, RunSelfTestFromMenu));
             ToolStripMenuItem help = new ToolStripMenuItem(Loc.T("&Help"));
+            help.DropDownItems.Add(Item(Loc.T("&Demo tour"), Keys.Control | Keys.T, ShowTour));
             help.DropDownItems.Add(Item(Loc.T("&Mouse and keyboard"), Keys.F1, ShowControls));
             help.DropDownItems.Add(Item(Loc.T("&About"), Keys.None, ShowAbout));
             ToolStripMenuItem language = new ToolStripMenuItem(Loc.T("&Language"));
@@ -562,6 +563,33 @@ namespace FourBar
             int code = SelfTest.Run(path);
             Cursor = Cursors.Default;
             MessageBox.Show(this, File.ReadAllText(path), code == 0 ? Loc.T("Self test: all passed") : Loc.T("Self test: FAILED"));
+        }
+
+        TourForm tour;
+
+        void ShowTour(object s, EventArgs e)
+        {
+            if (tour != null && !tour.IsDisposed) { tour.Activate(); return; }
+            tour = new TourForm(this);
+            tour.Begin();
+        }
+
+        /// <summary>Used by the demo tour: show a design paused at a fixed angle, view reset, nothing else changed.</summary>
+        internal void TourSetup(Linkage m, string name, string key, double angleDeg, PointF[] path)
+        {
+            Pause();
+            LoadModel(m, Loc.T(name), path, key);
+            double a = angleDeg * Math.PI / 180;
+            if (model.Solve(a).Valid) SetAngle(a);
+        }
+
+        /// <summary>Set by the self test: the preview window then stays empty, because laying out a page asks the printer driver, which can stall for a minute.</summary>
+        internal static bool PreviewWithoutPrinter;
+
+        /// <summary>The print preview of the report as an ordinary window (the tour shows it next to its own window).</summary>
+        internal Form CreatePreview(Size size)
+        {
+            return new PrintPreviewDialog { Document = PreviewWithoutPrinter ? null : report, Width = size.Width, Height = size.Height, UseAntiAlias = true };
         }
 
         void ShowControls(object s, EventArgs e)

@@ -129,7 +129,10 @@ namespace FourBar
             return o;
         }
 
-        async void Find_Click(object sender, EventArgs e)
+        async void Find_Click(object sender, EventArgs e) { await SearchAsync(); }
+
+        /// <summary>Run the search for the path on the board (what the "Find mechanism" button does); the task ends when the search has finished.</summary>
+        public async Task SearchAsync()
         {
             Target = sketch.Target;
             if (Target == null) return;

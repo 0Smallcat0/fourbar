@@ -109,6 +109,7 @@ namespace FourBar
             using (Graphics g = Graphics.FromImage(page))
                 ReportPrinter.DrawPage(g, new RectangleF(60, 60, 730, 980), new ReportData { Model = sample, Theta2 = 0.6 });
             ReportTitles(problems);
+            TourTest.Layout(problems);
         }
 
         /// <summary>A chart title of the printed report must fit above its chart (half the page width minus the margins).</summary>
@@ -169,7 +170,7 @@ namespace FourBar
         }
 
         // ------------------------------------------------------------------ inspection of one window
-        static void Inspect(Form f, string name, List<string> problems)
+        internal static void Inspect(Form f, string name, List<string> problems)
         {
             f.StartPosition = FormStartPosition.Manual;
             f.Location = new Point(-30000, -30000);
