@@ -22,6 +22,14 @@ namespace FourBar
                 if (!ok) fail++;
             };
 
+            // the checks work on their own database and settings: a run never changes the user's designs, scores or language
+            DesignDb.Redirect(null);
+            Loc.Redirect(null);
+            string userData = Stamp(DesignDb.DefaultPath) + Stamp(Loc.SettingsFile);
+            string sandbox = Path.Combine(Path.GetTempPath(), "fourbar-selftest-data-" + Guid.NewGuid().ToString("N"));
+            DesignDb.Redirect(Path.Combine(sandbox, "fourbar.db"));
+            Loc.Redirect(Path.Combine(sandbox, "settings.txt"));
+
             bool chinese = Loc.Chinese;
             Loc.Chinese = false;                       // the checks of the old sections compare English texts; the language section follows below
             Section(log, check, "position, velocity, acceleration", () =>
@@ -43,10 +51,23 @@ namespace FourBar
             Section(log, check, "languages and layout", () => LangTest.Run(log, check));
             Loc.Chinese = chinese;
 
+            DesignDb.Redirect(null);
+            Loc.Redirect(null);
+            try { if (Directory.Exists(sandbox)) Directory.Delete(sandbox, true); }
+            catch (IOException) { }
+            Section(log, check, "the user's data", () =>
+                check("the self test leaves the user's database and settings untouched", userData == Stamp(DesignDb.DefaultPath) + Stamp(Loc.SettingsFile)));
+
             log.AppendLine();
             log.AppendLine(fail == 0 ? "ALL PASSED (" + total + " checks)" : fail + " of " + total + " checks FAILED");
             File.WriteAllText(path, log.ToString());
             return fail == 0 ? 0 : 1;
+        }
+
+        /// <summary>Whether a file is there and when it was last written.</summary>
+        static string Stamp(string file)
+        {
+            return File.Exists(file) ? file + "@" + File.GetLastWriteTimeUtc(file).Ticks + ";" : file + "@none;";
         }
 
         /// <summary>An unexpected exception fails its section and the other sections still run.</summary>

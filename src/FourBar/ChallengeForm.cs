@@ -117,9 +117,8 @@ namespace FourBar
         {
             if (own == null)
             {
-                Linkage mine = model;
+                own = model;                          // set first: the score of the solution is not the player's
                 Use(puzzle.Solution.Clone());
-                own = mine;
                 reveal.Text = Loc.T("Back to my design");
             }
             else

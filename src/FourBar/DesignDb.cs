@@ -22,11 +22,15 @@ namespace FourBar
         }
 
         static DesignDb shared;
+        static string redirected;
+
+        /// <summary>Make <see cref="Default"/> use another file (null: the user's file again). The self test uses this.</summary>
+        public static void Redirect(string path) { redirected = path; shared = null; }
 
         /// <summary>The database of this user, opened on first use. Throws SqliteException/IOException when it cannot be used.</summary>
         public static DesignDb Default
         {
-            get { return shared ?? (shared = new DesignDb(DefaultPath)); }
+            get { return shared ?? (shared = new DesignDb(redirected ?? DefaultPath)); }
         }
 
         /// <summary>The shared database, or null when it cannot be opened (the callers then work without it).</summary>

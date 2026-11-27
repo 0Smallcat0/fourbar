@@ -275,6 +275,7 @@ namespace FourBar
         {
             string folder = Path.Combine(Path.GetTempPath(), "fourbar_lang_library_" + Guid.NewGuid().ToString("N"));
             LibraryForm f = new LibraryForm(new DesignDb(Path.Combine(folder, "library.db")), current);
+            Cleanup.Add(folder);                       // a window that is only laid out is disposed without ever closing
             f.FormClosed += (s, e) => { try { if (Directory.Exists(folder)) Directory.Delete(folder, true); } catch (IOException) { } };
             return f;
         }

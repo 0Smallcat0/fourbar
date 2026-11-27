@@ -60,8 +60,13 @@ namespace FourBar
         // ------------------------------------------------------------------ the stored choice
         public static string SettingsFile
         {
-            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FourBar", "settings.txt"); }
+            get { return redirected ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FourBar", "settings.txt"); }
         }
+
+        static string redirected;
+
+        /// <summary>Store the choice in another file (null: the user's file again). The self test uses this.</summary>
+        public static void Redirect(string path) { redirected = path; }
 
         public static void Load()
         {

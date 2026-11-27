@@ -37,7 +37,7 @@ PASS degenerate synthesis input returns an error
 
 == path synthesis
 PASS path synthesis returns a design
-path synthesis: RMS error 0.094 units = 0.222% of the path size, min transmission 41.4 deg, 1.3 s
+path synthesis: RMS error 0.094 units = 0.222% of the path size, min transmission 41.4 deg, 1.1 s
 PASS a known rotated and scaled curve is recovered within 0.5 % RMS
 returned linkage drawn in the plane: farthest target point is 0.316 units from its curve
 PASS the returned linkage really draws the target (every point within 2 units)
@@ -78,7 +78,7 @@ PASS the program's own database lies in %APPDATA%, not in the program folder (wo
 PASS every connection was closed: the database file could be deleted
 
 == printed report
-report page: dark pixels upper part 13918, lower part 12182, below the margin 0
+report page: dark pixels upper part 13916, lower part 12182, below the margin 0
 PASS the report page is drawn from top to bottom inside the margins
 
 == gate challenge
@@ -143,6 +143,7 @@ PASS the dashed curve of the open design is exactly the curve of the crossed des
 PASS and the two curves are different shapes
 PASS the view is fitted so that the other curve is fully inside the picture
 PASS a design that cannot assemble has no curves and no error
+PASS showing the solution does not store a best score
 PASS the shape box shows a caption instead of staying blank
 PASS a picked shape is shown in the box and is on the board
 PASS a path drawn by hand puts the caption back
@@ -168,4 +169,7 @@ PASS each translation keeps the placeholders of its English text
 PASS the layout test finds a button that is too small and two overlapping controls
 PASS the language switch rebuilds the main window in the other language and keeps the design
 
-ALL PASSED (129 checks)
+== the user's data
+PASS the self test leaves the user's database and settings untouched
+
+ALL PASSED (131 checks)
