@@ -1,0 +1,165 @@
+using System;
+using System.Drawing;
+using System.Text;
+using System.Windows.Forms;
+
+namespace FourBar
+{
+    /// <summary>The gate challenge window: drag the joints until the coupler curve goes through every gate.</summary>
+    public class ChallengeForm : Form
+    {
+        readonly CanvasPanel canvas;
+        readonly NumericUpDown number, crank;
+        readonly Label score, gates, help;
+        readonly Button play, reveal;
+        readonly Timer timer;
+        Challenge puzzle;
+        Linkage model;
+        Linkage own;                 // the player's design while the solution is being shown
+        double angle = 0.6;
+        int direction = 1;
+        bool updating;
+
+        public ChallengeForm(int puzzleNumber)
+        {
+            Text = "Gate challenge - make the coupler point pass every gate";
+            ClientSize = new Size(1040, 660);
+            MinimumSize = new Size(860, 560);
+            StartPosition = FormStartPosition.CenterParent;
+
+            canvas = new CanvasPanel { Dock = DockStyle.Fill };
+            canvas.AngleDragged += a => { angle = a; ShowAngle(); };
+            canvas.ModelDragged += Rescore;
+            canvas.StepKey += degrees => { Pause(); Step(degrees * Math.PI / 180); };
+            canvas.PlayKey += TogglePlay;
+
+            Panel side = new Panel { Dock = DockStyle.Right, Width = 290, Padding = new Padding(8) };
+            side.Controls.Add(new Label { Text = "Puzzle number", Left = 14, Top = 16, Width = 100 });
+            number = new NumericUpDown { Left = 120, Top = 12, Width = 80, Minimum = 1, Maximum = 9999, Value = Math.Max(1, Math.Min(9999, puzzleNumber)) };
+            number.ValueChanged += (s, e) => NewPuzzle((int)number.Value);
+            Button next = new Button { Text = "Next", Left = 208, Top = 10, Width = 66, Height = 28 };
+            next.Click += (s, e) => number.Value = number.Value >= number.Maximum ? number.Minimum : number.Value + 1;
+
+            score = new Label { Left = 14, Top = 52, Width = 262, Height = 44, Font = new Font("Segoe UI", 18, FontStyle.Bold) };
+            gates = new Label { Left = 14, Top = 100, Width = 262, Height = 108, Font = new Font("Consolas", 9) };
+
+            side.Controls.Add(new Label { Text = "Crank r2", Left = 14, Top = 220, Width = 100 });
+            crank = new NumericUpDown { Left = 120, Top = 216, Width = 80, Minimum = 5, Maximum = 150, DecimalPlaces = 0, Value = 35 };
+            crank.ValueChanged += (s, e) => { if (updating) return; model.R2 = (double)crank.Value; canvas.Rebuild(); Rescore(); };
+
+            help = new Label
+            {
+                Left = 14, Top = 256, Width = 262, Height = 128,
+                Text = "Drag with the left mouse button:\r\n  joint B  - coupler and rocker length\r\n  point P  - the point that draws\r\n  pivot O4 - ground link\r\n" +
+                       "Set the crank length above.\r\nDrag empty space to turn the crank.\r\nWheel zooms, right-drag pans."
+            };
+            play = new Button { Text = "Pause", Left = 14, Top = 392, Width = 126, Height = 30 };
+            play.Click += (s, e) => TogglePlay();
+            Button restart = new Button { Text = "Start again", Left = 148, Top = 392, Width = 126, Height = 30 };
+            restart.Click += (s, e) => NewPuzzle(puzzle.Number);
+            reveal = new Button { Text = "Show a solution", Left = 14, Top = 430, Width = 260, Height = 30 };
+            reveal.Click += (s, e) => ToggleSolution();
+            Button close = new Button { Text = "Close", Left = 14, Top = 468, Width = 260, Height = 30, DialogResult = DialogResult.Cancel };
+            CancelButton = close;
+            side.Controls.AddRange(new Control[] { number, next, score, gates, crank, help, play, restart, reveal, close });
+
+            Controls.Add(canvas);
+            Controls.Add(side);
+
+            timer = new Timer { Interval = 30 };
+            timer.Tick += (s, e) => { if (!canvas.DraggingJoint) Step(0.04 * direction); };
+            FormClosed += (s, e) => timer.Dispose();
+            Shown += (s, e) => { canvas.Rebuild(); canvas.Focus(); };
+            NewPuzzle((int)number.Value);
+            timer.Start();
+        }
+
+        void NewPuzzle(int n)
+        {
+            puzzle = Challenge.Create(n);
+            own = null;
+            reveal.Text = "Show a solution";
+            Use(Challenge.Start());
+            canvas.ResetView();
+        }
+
+        /// <summary>Put a design on the drawing board.</summary>
+        void Use(Linkage m)
+        {
+            model = m;
+            canvas.Model = model;
+            canvas.View.Gates = puzzle.Gates;
+            canvas.View.GateRadius = Challenge.Tolerance;
+            updating = true;
+            crank.Value = (decimal)Math.Max((double)crank.Minimum, Math.Min((double)crank.Maximum, m.R2));
+            updating = false;
+            canvas.Rebuild();
+            Rescore();
+        }
+
+        void ToggleSolution()
+        {
+            if (own == null)
+            {
+                Linkage mine = model;
+                Use(puzzle.Solution.Clone());
+                own = mine;
+                reveal.Text = "Back to my design";
+            }
+            else
+            {
+                Linkage mine = own;
+                own = null;
+                Use(mine);
+                reveal.Text = "Show a solution";
+            }
+            Rescore();
+        }
+
+        void Rescore()
+        {
+            ChallengeScore s = puzzle.Score(model);
+            canvas.View.GateHit = s.Hit;
+            bool solved = s.Passed == puzzle.Gates.Length;
+            score.Text = own != null ? "Solution" : (solved ? "Solved!  100" : "Score  " + s.Points);
+            score.ForeColor = solved ? Color.SeaGreen : Color.Black;
+            StringBuilder text = new StringBuilder();
+            for (int i = 0; i < s.Hit.Length; i++)
+                text.AppendFormat("gate {0}  {1}\r\n", i + 1,
+                    s.Hit[i] ? "passed" : (s.Distance[i] > 1e6 ? "no motion" : "off by " + (s.Distance[i] - Challenge.Tolerance).ToString("F1")));
+            gates.Text = text.ToString();
+            if (!model.Solve(angle).Valid) FindValidAngle();
+            ShowAngle();
+        }
+
+        void FindValidAngle()
+        {
+            for (int i = 0; i < 360; i++)
+            {
+                double a = angle + i * Math.PI / 180;
+                if (model.Solve(a).Valid) { angle = a; return; }
+            }
+        }
+
+        void ShowAngle()
+        {
+            canvas.Theta2 = angle;
+            canvas.Invalidate();
+        }
+
+        void Step(double delta)
+        {
+            double a = angle + delta;
+            if (model.Solve(a).Valid) { angle = a % (2 * Math.PI); ShowAngle(); }
+            else direction = -direction;               // limited rocker range: swing back at the dead point
+        }
+
+        void TogglePlay()
+        {
+            timer.Enabled = !timer.Enabled;
+            play.Text = timer.Enabled ? "Pause" : "Play";
+        }
+
+        void Pause() { if (timer.Enabled) TogglePlay(); }
+    }
+}

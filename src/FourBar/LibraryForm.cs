@@ -1,0 +1,238 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Windows.Forms;
+
+namespace FourBar
+{
+    /// <summary>
+    /// The design library: every design is one .fbar text file in a folder. The list on the left, an animated preview and
+    /// the analysis on the right; designs can be loaded, saved, renamed, deleted, imported and compared.
+    /// </summary>
+    public class LibraryForm : Form
+    {
+        readonly string folder;
+        readonly Linkage current;               // the design open in the main window
+        readonly ListBox list;
+        readonly PreviewPanel preview;
+        readonly Label details;
+        readonly Button btnLoad, btnRename, btnDelete, btnCompare;
+        readonly Timer timer;
+        Linkage selected;
+        double angle;
+        int direction = 1;
+
+        /// <summary>The design chosen with "Load into editor".</summary>
+        public Linkage Chosen { get; private set; }
+        public string ChosenName { get; private set; }
+
+        public LibraryForm(string libraryFolder, Linkage currentDesign)
+        {
+            folder = libraryFolder;
+            current = currentDesign.Clone();
+            Text = "Design library";
+            ClientSize = new Size(900, 560);
+            MinimumSize = new Size(760, 480);
+            StartPosition = FormStartPosition.CenterParent;
+
+            list = new ListBox { Dock = DockStyle.Left, Width = 250, IntegralHeight = false };
+            list.SelectedIndexChanged += (s, e) => ShowSelected();
+            list.DoubleClick += (s, e) => LoadSelected();
+            list.KeyDown += (s, e) => { if (e.KeyCode == Keys.Delete) DeleteSelected(); else if (e.KeyCode == Keys.F2) RenameSelected(); };
+
+            FlowLayoutPanel buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 44, Padding = new Padding(6) };
+            btnLoad = MakeButton("Load into editor", 120, (s, e) => LoadSelected());
+            Button btnSave = MakeButton("Save current as...", 130, (s, e) => SaveCurrent());
+            btnRename = MakeButton("Rename...", 90, (s, e) => RenameSelected());
+            btnDelete = MakeButton("Delete", 80, (s, e) => DeleteSelected());
+            btnCompare = MakeButton("Compare with current", 150, (s, e) => Compare());
+            Button btnImport = MakeButton("Import file...", 100, (s, e) => Import());
+            Button btnClose = MakeButton("Close", 80, (s, e) => Close());
+            CancelButton = btnClose;
+            buttons.Controls.AddRange(new Control[] { btnLoad, btnSave, btnRename, btnDelete, btnCompare, btnImport, btnClose });
+
+            details = new Label { Dock = DockStyle.Bottom, Height = 150, Font = new Font("Consolas", 9), Padding = new Padding(10, 6, 6, 6) };
+            preview = new PreviewPanel { Dock = DockStyle.Fill };
+
+            Controls.Add(preview);
+            Controls.Add(details);
+            Controls.Add(list);
+            Controls.Add(buttons);
+
+            timer = new Timer { Interval = 30 };
+            timer.Tick += (s, e) => Animate();
+            timer.Start();
+            FormClosed += (s, e) => timer.Dispose();
+
+            DesignStore.EnsureLibrary(folder);
+            Reload(null);
+        }
+
+        static Button MakeButton(string text, int width, EventHandler click)
+        {
+            Button b = new Button { Text = text, Width = width, Height = 28 };
+            b.Click += click;
+            return b;
+        }
+
+        void Reload(string selectName)
+        {
+            list.Items.Clear();
+            List<string> names = DesignStore.List(folder);
+            foreach (string n in names) list.Items.Add(n);
+            int index = selectName == null ? -1 : names.IndexOf(selectName);
+            if (names.Count > 0) list.SelectedIndex = Math.Max(0, index);
+            ShowSelected();
+        }
+
+        string SelectedName { get { return list.SelectedItem as string; } }
+
+        void ShowSelected()
+        {
+            selected = null;
+            string name = SelectedName;
+            if (name == null) details.Text = "The library is empty. Use \"Save current as...\".";
+            else
+            {
+                try
+                {
+                    selected = DesignStore.Load(DesignStore.PathOf(folder, name));
+                    details.Text = string.Format("d = {0:F2}  r2 = {1:F2}  r3 = {2:F2}  r4 = {3:F2}  p = {4:F2}\r\n",
+                        selected.D, selected.R2, selected.R3, selected.R4, selected.P) +
+                        string.Join("\r\n", Analysis.Describe(Analysis.Analyze(selected, 720)));
+                }
+                catch (Exception ex) when (ex is IOException || ex is FormatException || ex is UnauthorizedAccessException)
+                {
+                    details.Text = "This file cannot be read:\r\n" + ex.Message;
+                }
+            }
+            angle = selected == null ? 0 : Motion.FirstValid(selected, 0.6);
+            direction = 1;
+            preview.Theta2 = angle;
+            preview.Show(selected);
+            btnLoad.Enabled = btnCompare.Enabled = selected != null;
+            btnRename.Enabled = btnDelete.Enabled = name != null;
+        }
+
+        void Animate()
+        {
+            if (selected == null) return;
+            angle = Motion.Next(selected, angle, 0.03, ref direction);
+            preview.Theta2 = angle;
+            preview.Invalidate();
+        }
+
+        void LoadSelected()
+        {
+            if (selected == null) return;
+            Chosen = selected; ChosenName = SelectedName;
+            DialogResult = DialogResult.OK;
+            Close();
+        }
+
+        void SaveCurrent()
+        {
+            string name = NameDialog.Ask(this, "Save the current design", "My design");
+            if (name == null) return;
+            string path = DesignStore.PathOf(folder, name);
+            if (File.Exists(path) && MessageBox.Show(this, "\"" + name + "\" already exists. Replace it?", "Library",
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            Try(() => { DesignStore.Save(path, current); Reload(name); });
+        }
+
+        void RenameSelected()
+        {
+            string old = SelectedName;
+            if (old == null) return;
+            string name = NameDialog.Ask(this, "Rename design", old);
+            if (name == null || name == old) return;
+            string to = DesignStore.PathOf(folder, name);
+            if (File.Exists(to) && !string.Equals(name, old, StringComparison.OrdinalIgnoreCase))
+            {
+                MessageBox.Show(this, "A design called \"" + name + "\" already exists.", "Library", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            Try(() => { File.Move(DesignStore.PathOf(folder, old), to); Reload(name); });
+        }
+
+        void DeleteSelected()
+        {
+            string name = SelectedName;
+            if (name == null) return;
+            if (MessageBox.Show(this, "Delete \"" + name + "\" from the library?", "Library",
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            Try(() => { File.Delete(DesignStore.PathOf(folder, name)); Reload(null); });
+        }
+
+        void Import()
+        {
+            using (OpenFileDialog dlg = new OpenFileDialog { Filter = "FourBar design (*.fbar)|*.fbar", Multiselect = true })
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                string last = null;
+                foreach (string file in dlg.FileNames)
+                {
+                    Try(() =>
+                    {
+                        Linkage m = DesignStore.Load(file);             // refuses damaged files before they enter the library
+                        string name = Path.GetFileNameWithoutExtension(file), unique = name;
+                        for (int i = 2; File.Exists(DesignStore.PathOf(folder, unique)); i++) unique = name + " (" + i + ")";
+                        DesignStore.Save(DesignStore.PathOf(folder, unique), m);
+                        last = unique;
+                    });
+                }
+                Reload(last);
+            }
+        }
+
+        void Compare()
+        {
+            if (selected == null) return;
+            using (CompareForm f = new CompareForm(current, "Current design", selected, SelectedName)) f.ShowDialog(this);
+        }
+
+        void Try(Action action)
+        {
+            try { action(); }
+            catch (Exception ex) when (ex is IOException || ex is FormatException || ex is UnauthorizedAccessException)
+            {
+                MessageBox.Show(this, ex.Message, "Library", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+    }
+
+    /// <summary>A one-line name prompt that only accepts names usable as file names.</summary>
+    public class NameDialog : Form
+    {
+        readonly TextBox box;
+
+        NameDialog(string title, string initial)
+        {
+            Text = title;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false; MinimizeBox = false;
+            StartPosition = FormStartPosition.CenterParent;
+            ClientSize = new Size(380, 110);
+            Controls.Add(new Label { Text = "Name", Left = 14, Top = 20, Width = 50 });
+            box = new TextBox { Left = 70, Top = 16, Width = 294, Text = initial };
+            Button ok = new Button { Text = "OK", Left = 184, Top = 66, Width = 86 };
+            Button cancel = new Button { Text = "Cancel", Left = 278, Top = 66, Width = 86, DialogResult = DialogResult.Cancel };
+            ok.Click += (s, e) =>
+            {
+                string problem = DesignStore.CheckName(box.Text.Trim());
+                if (problem != null) MessageBox.Show(this, problem, Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                else DialogResult = DialogResult.OK;
+            };
+            Controls.AddRange(new Control[] { box, ok, cancel });
+            AcceptButton = ok; CancelButton = cancel;
+        }
+
+        /// <returns>The trimmed name, or null if the user cancelled.</returns>
+        public static string Ask(IWin32Window owner, string title, string initial)
+        {
+            using (NameDialog d = new NameDialog(title, initial))
+                return d.ShowDialog(owner) == DialogResult.OK ? d.box.Text.Trim() : null;
+        }
+    }
+}

@@ -1,0 +1,80 @@
+
+== position, velocity, acceleration
+loop closure: 34812 poses, worst error 1.17E-013
+PASS loop closure and link lengths < 1e-9
+max difference from the numeric derivative: omega 5.81E-010, alpha 2.68E-010, point velocity 1.87E-008, point acceleration 1.34E-008
+PASS angular velocity ratios match the derivative < 1e-5
+PASS angular accelerations match the derivative < 1e-5
+PASS velocity of point P matches the derivative < 1e-4
+PASS acceleration of point P matches the derivative < 1e-4
+
+== classification and range of motion
+PASS crank-rocker (shortest = crank)
+PASS double-crank (shortest = ground)
+PASS rocker-crank (shortest = output)
+PASS double-rocker (shortest = coupler)
+PASS triple-rocker (non-Grashof)
+PASS change-point (s+l = p+q)
+PASS crank-rocker assembles over 360 deg
+minimum transmission angle 41.752 deg, law of cosines 41.752 deg
+PASS minimum transmission angle matches the law of cosines (41.75 deg)
+PASS triple-rocker cannot turn the full circle
+PASS dead points are at +-acos(-0.665)
+dead points 131.6823 / 228.3177 deg, expected 131.6823 / 228.3177
+rocker range open -152.3..-81.8, crossed 81.8..152.3
+PASS rocker output range is a narrow interval (no wrap to 360)
+Hoeken, crank 90..270 deg: travel 160.00, deviation from the line 0.390
+PASS Hoeken coupler point is straight to 1 % of its travel
+PASS ToLocal undoes ToWorld
+
+== function synthesis
+synthesis: d=100 r2=40.000 r3=90.000 r4=70.000
+PASS synthesis recovers the known link lengths
+PASS Freudenstein result meets all 3 pairs on the open assembly
+PASS branch defect is detected (2 of 3 pairs)
+PASS degenerate synthesis input returns an error
+
+== path synthesis
+PASS path synthesis returns a design
+path synthesis: RMS error 0.094 units = 0.222% of the path size, min transmission 41.4 deg, 0.5 s
+PASS a known rotated and scaled curve is recovered within 0.5 % RMS
+returned linkage drawn in the plane: farthest target point is 0.316 units from its curve
+PASS the returned linkage really draws the target (every point within 2 units)
+PASS a cancelled search returns nothing
+PASS a path of two points is refused
+
+== design files
+PASS a new library holds the example designs
+PASS save and load keeps every value
+PASS a damaged line is refused
+PASS a missing length is refused
+PASS a negative length is refused
+PASS names that cannot be file names are refused
+PASS CSV has a header and 361 rows of 14 columns
+
+== printed report
+report page: dark pixels upper part 15677, lower part 12240, below the margin 0
+PASS the report page is drawn from top to bottom inside the margins
+
+== gate challenge
+PASS the hidden linkage of puzzles 1..30 scores 100
+PASS no puzzle among 1..30 is solved at the start
+PASS the same number gives the same puzzle
+PASS a curve far from every gate scores 0
+puzzle 7, solution shifted by 2 gate radii: 1 gates, score 96
+PASS a near miss scores between 0 and 100
+
+== mouse and keyboard
+PASS dragging empty space turns the crank to the mouse (90 deg)
+joint B ends 0.34 px from the mouse
+PASS dragging joint B moves it to the mouse
+PASS dragging point P moves it to the mouse
+PASS dragging pivot O4 lengthens the ground link
+PASS the wheel zooms about the mouse position
+PASS right-drag pans the view
+PASS arrow keys step 1 and 10 deg, Space plays, Home resets the view
+PASS a loop drawn with the mouse becomes a target path
+PASS a single click does not make a path
+PASS a click in the middle of a chart picks 180 deg
+
+ALL PASSED (50 checks)
