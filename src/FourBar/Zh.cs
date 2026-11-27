@@ -274,6 +274,8 @@ namespace FourBar
             { "&Demo tour", "示範導覽(&D)" },
             { "E&dit", "編輯(&D)" },
             { "Pick a shape...", "選擇一個形狀..." },
+            { "pink: open assembly (drawn)   blue dashed: the crossed assembly", "粉紅：開式裝配（目前）   藍色虛線：交叉式裝配" },
+            { "pink: crossed assembly (drawn)   blue dashed: the open assembly", "粉紅：交叉式裝配（目前）   藍色虛線：開式裝配" },
             { "&Undo", "復原(&U)" },
             { "&Redo", "重做(&R)" },
             { "Undo and redo", "復原與重做" },

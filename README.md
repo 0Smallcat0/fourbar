@@ -27,6 +27,7 @@ Windows Forms 程式（C#、.NET 10），用來分析平面四連桿機構：拖
 | 函數合成 | 三組輸入／輸出角算出連桿長度（Freudenstein），並偵測分支缺陷 | 工具 → 函數合成（Ctrl+M）→ 按「合成」；把三組輸出角改成 10、80、20 再合成，會出現紅色的分支缺陷警告 |
 | 過關挑戰 | 有編號的謎題：調整機構讓連桿點曲線通過五個關卡；每一題的最佳分數存進資料庫 | 工具 → 過關挑戰（Ctrl+J）→ 拖曳 B、P、O4 或改曲柄長度；按「顯示一個解答」可看隱藏的答案 |
 | 設計資料庫 | SQLite 資料庫：儲存、重新命名、刪除、載入、與目前設計比較；仍可匯入與匯出 `.fbar` 文字檔 | 檔案 → 設計資料庫（Ctrl+L）→ 「將目前設計另存…」→ 選一筆 →「重新命名…」「與目前設計比較」「載入編輯器」 |
+| 兩種裝配同時顯示 | 同一組桿長可以用「開式」或「交叉式」兩種方式裝起來，連桿點曲線不同；畫面用粉紅實線畫目前的裝配、藍色虛線畫另一種，左下角有圖例 | 開啟程式，看畫面上方的藍色虛線；勾選或取消「交叉組裝」，實線與虛線互換 |
 | 復原與重做 | 拖曳關節、數字框與滑桿修改、載入設計、套用合成結果都可以復原與重做（一次拖曳或同一個數字框連續修改算一步，最多 200 步） | 拖曳點 B 後按 Ctrl+Z 回到拖曳前的桿長，按 Ctrl+Y 再做一次；也可用「編輯」選單 |
 | 輸出 | 一頁式列印報告（含預覽）、360 步 CSV 表、PNG 圖片 | 檔案 → 列印預覽（Ctrl+Shift+P）；匯出 CSV（Ctrl+E）、匯出 PNG（Ctrl+G） |
 
@@ -185,6 +186,7 @@ The design library is the SQLite file `%APPDATA%\FourBar\fourbar.db`; the langua
 | Function synthesis | Three input/output angle pairs to link lengths (Freudenstein), with branch-defect detection |
 | Gate challenge | Numbered puzzles: shape the linkage until its coupler curve passes through five gates; the best score of each puzzle is stored |
 | Design library | SQLite database: save, rename, delete, load and compare designs; `.fbar` text files can still be imported and exported |
+| Both assemblies at once | The same link lengths can be assembled open or crossed, which gives different coupler curves; the picture draws the current assembly as a solid pink line and the other as a dashed blue line, with a legend at the bottom left | Open the program and look at the dashed blue curve; tick or untick 'Crossed assembly' and the solid and dashed curves swap |
 | Undo and redo | Joint drags, number-box and slider edits, loading a design and using a synthesis result can be undone and redone (a drag, or a run of edits in one number box, is one step; up to 200 steps) |
 | Output | One-page printed report with preview, 360-step CSV table, PNG picture |
 | Demo tour | Help → Demo tour: eleven steps that open each feature with fixed data |

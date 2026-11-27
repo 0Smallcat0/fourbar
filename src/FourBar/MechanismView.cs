@@ -23,6 +23,7 @@ namespace FourBar
         public float LineScale = 1;                  // thinner lines for small previews and print
 
         readonly List<List<PointF>> trace = new List<List<PointF>>();   // coupler curve, one list per connected piece
+        readonly List<List<PointF>> otherTrace = new List<List<PointF>>();   // the curve of the other assembly (open <-> crossed), same pivots and lengths
         double minX, maxX, minY, maxY;
 
         /// <summary>Recompute the coupler curve and the bounds that fit the whole motion (call after the model or target changed).</summary>
@@ -30,7 +31,7 @@ namespace FourBar
         public void Rebuild(bool keepBounds = false)
         {
             double oldMinX = minX, oldMaxX = maxX, oldMinY = minY, oldMaxY = maxY;
-            trace.Clear();
+            trace.Clear(); otherTrace.Clear();
             minX = minY = double.MaxValue; maxX = maxY = double.MinValue;
             ExtendLocal(0, 0); ExtendLocal(Model.D, 0);
             List<PointF> piece = null;
@@ -43,6 +44,16 @@ namespace FourBar
                 if (piece == null) { piece = new List<PointF>(); trace.Add(piece); }
                 piece.Add(World(p.Px, p.Py));
                 ExtendLocal(p.Px, p.Py); ExtendLocal(p.Ax, p.Ay); ExtendLocal(p.Bx, p.By);
+            }
+            Linkage other = Model.Clone(); other.Branch = -Model.Branch;
+            piece = null;
+            for (int i = 0; i <= 360; i++)
+            {
+                Pose p = other.Solve(2 * Math.PI * i / 360);
+                if (!p.Valid) { piece = null; continue; }
+                if (piece == null) { piece = new List<PointF>(); otherTrace.Add(piece); }
+                piece.Add(World(p.Px, p.Py));
+                ExtendLocal(p.Px, p.Py);
             }
             if (!any) { ExtendLocal(-Model.R2, -Model.R2); ExtendLocal(Model.R2, Model.R2); }
             if (Target != null) foreach (PointF t in Target) Extend(t.X, t.Y);
@@ -69,6 +80,9 @@ namespace FourBar
             Model.ToWorld(x, y, out wx, out wy);
             return new PointF((float)wx, (float)wy);
         }
+
+        internal List<List<PointF>> Trace { get { return trace; } }
+        internal List<List<PointF>> OtherTrace { get { return otherTrace; } }
 
         /// <summary>Pixels per world unit.</summary>
         public double Scale()
@@ -129,6 +143,14 @@ namespace FourBar
 
             if (ShowTrace)
             {
+                using (Pen op = new Pen(Color.FromArgb(170, 70, 130, 200), 1.4f * LineScale) { DashStyle = DashStyle.Dash })
+                    foreach (List<PointF> piece in otherTrace)
+                    {
+                        if (piece.Count < 2) continue;
+                        PointF[] pts = new PointF[piece.Count];
+                        for (int i = 0; i < pts.Length; i++) pts[i] = ToScreen(piece[i].X, piece[i].Y);
+                        g.DrawLines(op, pts);
+                    }
                 using (Pen tp = new Pen(Color.FromArgb(200, 220, 60, 160), 1.8f * LineScale))
                 {
                     foreach (List<PointF> piece in trace)
@@ -142,6 +164,9 @@ namespace FourBar
             }
 
             if (Gates != null) DrawGates(g);
+            if (ShowTrace && ShowLabels && otherTrace.Count > 0)
+                using (Font lf = Loc.Ui(8))
+                    g.DrawString(Loc.T(Model.Branch > 0 ? "pink: open assembly (drawn)   blue dashed: the crossed assembly" : "pink: crossed assembly (drawn)   blue dashed: the open assembly"), lf, Brushes.SteelBlue, Area.X + 8, Area.Bottom - 20);
 
             Pose s = Model.Solve(theta2);
             using (Font f = Loc.Ui(9))

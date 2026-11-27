@@ -41,6 +41,26 @@ namespace FourBar
                 f.Close();
             }
 
+            // both assemblies in one picture: the curve of the other branch is the curve the flipped model draws as its own
+            Linkage open = new Linkage(), crossed = open.Clone(); crossed.Branch = -1;
+            MechanismView vOpen = new MechanismView { Model = open, Area = new RectangleF(0, 0, 600, 400) }, vCrossed = new MechanismView { Model = crossed, Area = new RectangleF(0, 0, 600, 400) };
+            vOpen.Rebuild(); vCrossed.Rebuild();
+            bool same = vOpen.OtherTrace.Count == vCrossed.Trace.Count && vOpen.OtherTrace.Count > 0;
+            for (int k = 0; same && k < vOpen.OtherTrace.Count; k++)
+            {
+                same = vOpen.OtherTrace[k].Count == vCrossed.Trace[k].Count;
+                for (int j = 0; same && j < vOpen.OtherTrace[k].Count; j++) same = vOpen.OtherTrace[k][j] == vCrossed.Trace[k][j];
+            }
+            check("the dashed curve of the open design is exactly the curve of the crossed design", same);
+            check("and the two curves are different shapes", vOpen.Trace[0].Count != vOpen.OtherTrace[0].Count || vOpen.Trace[0][0] != vOpen.OtherTrace[0][0]);
+            bool inside = true;
+            foreach (var piece in vOpen.OtherTrace) foreach (PointF w in piece) { PointF s = vOpen.ToScreen(w.X, w.Y); inside &= vOpen.Area.Contains(s); }
+            check("the view is fitted so that the other curve is fully inside the picture", inside);
+            Linkage dead = new Linkage { D = 100, R2 = 10, R3 = 20, R4 = 20, P = 10 };
+            MechanismView vDead = new MechanismView { Model = dead, Area = new RectangleF(0, 0, 600, 400) };
+            vDead.Rebuild();
+            check("a design that cannot assemble has no curves and no error", vDead.Trace.Count == 0 && vDead.OtherTrace.Count == 0);
+
             // the shape box of the path synthesis
             using (PathForm f = new PathForm(new Linkage()))
             {
