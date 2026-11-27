@@ -186,7 +186,7 @@ The design library is the SQLite file `%APPDATA%\FourBar\fourbar.db`; the langua
 | Function synthesis | Three input/output angle pairs to link lengths (Freudenstein), with branch-defect detection |
 | Gate challenge | Numbered puzzles: shape the linkage until its coupler curve passes through five gates; the best score of each puzzle is stored |
 | Design library | SQLite database: save, rename, delete, load and compare designs; `.fbar` text files can still be imported and exported |
-| Both assemblies at once | The same link lengths can be assembled open or crossed, which gives different coupler curves; the picture draws the current assembly as a solid pink line and the other as a dashed blue line, with a legend at the bottom left | Open the program and look at the dashed blue curve; tick or untick 'Crossed assembly' and the solid and dashed curves swap |
+| Both assemblies at once | The same link lengths can be assembled open or crossed, which gives different coupler curves; the picture draws the current assembly as a solid pink line and the other as a dashed blue line, with a legend at the bottom left; ticking 'Crossed assembly' swaps the solid and dashed curves |
 | Undo and redo | Joint drags, number-box and slider edits, loading a design and using a synthesis result can be undone and redone (a drag, or a run of edits in one number box, is one step; up to 200 steps) |
 | Output | One-page printed report with preview, 360-step CSV table, PNG picture |
 | Demo tour | Help → Demo tour: eleven steps that open each feature with fixed data |
