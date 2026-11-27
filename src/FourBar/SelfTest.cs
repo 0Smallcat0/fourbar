@@ -138,6 +138,11 @@ namespace FourBar
             if (part.DeadPointsDeg.Count == 2)
                 log.AppendLine("dead points " + part.DeadPointsDeg[0].ToString("F4") + " / " + part.DeadPointsDeg[1].ToString("F4") + " deg, expected " + dead.ToString("F4") + " / " + (360 - dead).ToString("F4"));
 
+            // a design that cannot be assembled at any crank angle (|A - O4| >= 90 > r3 + r4 = 40) has no type
+            Summary none = Analysis.Analyze(new Linkage { D = 100, R2 = 10, R3 = 20, R4 = 20 }, 720);
+            check("a design that never assembles is not given a type name",
+                  none.ValidFraction <= 0 && Analysis.TypeText(none).StartsWith("Cannot be assembled") && Analysis.TypeText(full).StartsWith("Crank-rocker"));
+
             // rocker range across the +-180 deg cut stays one small interval
             Linkage crossed = Sample(); crossed.Branch = -1;
             Summary s4 = Analysis.Analyze(crossed, 720);

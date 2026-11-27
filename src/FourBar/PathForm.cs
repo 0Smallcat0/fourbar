@@ -54,6 +54,7 @@ namespace FourBar
             GroupBox search = new GroupBox { Text = "2. Search", Left = 8, Top = 138, Width = 284, Height = 162 };
             search.Controls.Add(new Label { Text = "Min transmission angle", Left = 10, Top = 26, Width = 150 });
             minTrans = new NumericUpDown { Left = 172, Top = 22, Width = 100, Minimum = 0, Maximum = 60, Value = 30 };
+            NumberBox.Keep(minTrans);
             search.Controls.Add(new Label { Text = "Effort", Left = 10, Top = 60, Width = 150 });
             effort = new ComboBox { Left = 172, Top = 56, Width = 100, DropDownStyle = ComboBoxStyle.DropDownList };
             effort.Items.AddRange(new object[] { "Quick", "Normal", "Thorough" });

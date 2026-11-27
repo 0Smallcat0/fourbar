@@ -21,6 +21,7 @@ PASS minimum transmission angle matches the law of cosines (41.75 deg)
 PASS triple-rocker cannot turn the full circle
 PASS dead points are at +-acos(-0.665)
 dead points 131.6823 / 228.3177 deg, expected 131.6823 / 228.3177
+PASS a design that never assembles is not given a type name
 rocker range open -152.3..-81.8, crossed 81.8..152.3
 PASS rocker output range is a narrow interval (no wrap to 360)
 Hoeken, crank 90..270 deg: travel 160.00, deviation from the line 0.390
@@ -36,7 +37,7 @@ PASS degenerate synthesis input returns an error
 
 == path synthesis
 PASS path synthesis returns a design
-path synthesis: RMS error 0.094 units = 0.222% of the path size, min transmission 41.4 deg, 0.5 s
+path synthesis: RMS error 0.094 units = 0.222% of the path size, min transmission 41.4 deg, 2.3 s
 PASS a known rotated and scaled curve is recovered within 0.5 % RMS
 returned linkage drawn in the plane: farthest target point is 0.316 units from its curve
 PASS the returned linkage really draws the target (every point within 2 units)
@@ -53,7 +54,7 @@ PASS names that cannot be file names are refused
 PASS CSV has a header and 361 rows of 14 columns
 
 == printed report
-report page: dark pixels upper part 15677, lower part 12240, below the margin 0
+report page: dark pixels upper part 15708, lower part 12240, below the margin 0
 PASS the report page is drawn from top to bottom inside the margins
 
 == gate challenge
@@ -77,4 +78,4 @@ PASS a loop drawn with the mouse becomes a target path
 PASS a single click does not make a path
 PASS a click in the middle of a chart picks 180 deg
 
-ALL PASSED (50 checks)
+ALL PASSED (51 checks)

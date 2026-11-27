@@ -37,6 +37,7 @@ namespace FourBar
             side.Controls.Add(new Label { Text = "Puzzle number", Left = 14, Top = 16, Width = 100 });
             number = new NumericUpDown { Left = 120, Top = 12, Width = 80, Minimum = 1, Maximum = 9999, Value = Math.Max(1, Math.Min(9999, puzzleNumber)) };
             number.ValueChanged += (s, e) => NewPuzzle((int)number.Value);
+            NumberBox.Keep(number);
             Button next = new Button { Text = "Next", Left = 208, Top = 10, Width = 66, Height = 28 };
             next.Click += (s, e) => number.Value = number.Value >= number.Maximum ? number.Minimum : number.Value + 1;
 
@@ -46,6 +47,7 @@ namespace FourBar
             side.Controls.Add(new Label { Text = "Crank r2", Left = 14, Top = 220, Width = 100 });
             crank = new NumericUpDown { Left = 120, Top = 216, Width = 80, Minimum = 5, Maximum = 150, DecimalPlaces = 0, Value = 35 };
             crank.ValueChanged += (s, e) => { if (updating) return; model.R2 = (double)crank.Value; canvas.Rebuild(); Rescore(); };
+            NumberBox.Keep(crank);
 
             help = new Label
             {

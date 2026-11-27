@@ -120,7 +120,7 @@ namespace FourBar
             base.OnMouseWheel(e);
             if (Model == null) return;
             PointF before = View.ToWorld(e.Location);
-            View.Zoom = Math.Max(0.2, Math.Min(View.Zoom * (e.Delta > 0 ? 1.15 : 1 / 1.15), 20));
+            View.Zoom = Math.Max(0.2, Math.Min(View.Zoom * Math.Pow(1.15, e.Delta / 120.0), 20));   // one notch = 120; smooth wheels send smaller steps
             PointF after = View.ToScreen(before.X, before.Y);
             View.PanX += e.X - after.X; View.PanY += e.Y - after.Y;
             Invalidate();

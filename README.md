@@ -137,4 +137,4 @@ The windows are built in code (no designer files).
 
 ## Tests
 
-The self test covers loop closure on random linkages, velocity and acceleration against numerical derivatives, Grashof classification, dead points, both synthesis methods, the design file format, the printed page, the puzzle rules, and mouse and keyboard handling on the real controls. Latest result: [docs/selftest-result-2026-11-27.txt](docs/selftest-result-2026-11-27.txt) (50 checks passed).
+The self test covers loop closure on random linkages, velocity and acceleration against numerical derivatives, Grashof classification, dead points, both synthesis methods, the design file format, the printed page, the puzzle rules, and mouse and keyboard handling on the real controls. Latest result: [docs/selftest-result-2026-11-28.txt](docs/selftest-result-2026-11-28.txt) (51 checks passed).

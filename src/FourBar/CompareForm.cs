@@ -40,7 +40,7 @@ namespace FourBar
             table.Columns.Add(nameB, 340);
             Summary sa = Analysis.Analyze(a, 720), sb = Analysis.Analyze(b, 720);
             Action<string, string, string> row = (q, x, y) => table.Items.Add(new ListViewItem(new[] { q, x, y }));
-            row("Type", Analysis.KindName(sa.Kind), Analysis.KindName(sb.Kind));
+            row("Type", Analysis.TypeText(sa), Analysis.TypeText(sb));
             row("Ground / crank / coupler / rocker", Lengths(a), Lengths(b));
             row("Assembles over", sa.ValidFraction.ToString("P0"), sb.ValidFraction.ToString("P0"));
             row("Rocker swing (deg)", Number(sa, sa.OutMaxDeg - sa.OutMinDeg, "F1"), Number(sb, sb.OutMaxDeg - sb.OutMinDeg, "F1"));

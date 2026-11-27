@@ -102,6 +102,12 @@ namespace FourBar
             return ToScreen(w.X, w.Y);
         }
 
+        bool AssemblesAnywhere()
+        {
+            for (int i = 0; i < 72; i++) if (Model.Solve(i * Math.PI / 36).Valid) return true;
+            return false;
+        }
+
         public void Draw(Graphics g, double theta2)
         {
             if (Model == null) return;
@@ -144,7 +150,15 @@ namespace FourBar
                 {
                     PointF a0 = LocalToScreen(Model.R2 * Math.Cos(theta2), Model.R2 * Math.Sin(theta2));
                     using (Pen cp = new Pen(Color.Blue, 5 * LineScale)) g.DrawLine(cp, o2, a0);
-                    g.DrawString("Cannot assemble at this input angle (dead point reached)", f, Brushes.Firebrick, Area.X + 8, Area.Y + 8);
+                    foreach (PointF j in new[] { o2, o4, a0 }) Joint(g, j, Brushes.White);   // the pivots stay visible so O4 can be dragged back
+                    if (ShowLabels)
+                    {
+                        g.DrawString("O2", f, Brushes.Black, o2.X - 9, o2.Y + 24 * LineScale);
+                        g.DrawString("O4", f, Brushes.Black, o4.X - 9, o4.Y + 24 * LineScale);
+                    }
+                    g.DrawString(AssemblesAnywhere() ? "Cannot assemble at this input angle (dead point reached)"
+                                                     : "These lengths cannot be assembled at any crank angle: change a link or drag O4 closer",
+                        f, Brushes.Firebrick, Area.X + 8, Area.Y + 8);
                 }
                 else
                 {

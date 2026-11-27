@@ -58,6 +58,7 @@ namespace FourBar
                 Value = (decimal)Math.Max(1, Math.Min(2000, groundLength))
             };
             nudD.ValueChanged += (s, e) => InputsChanged();
+            NumberBox.Keep(nudD);
             Controls.Add(nudD);
             Button calc = new Button { Text = "Synthesize", Left = 282, Top = 178, Width = 120, Height = 28 };
             calc.Click += (s, e) => Synthesize();
@@ -89,6 +90,7 @@ namespace FourBar
         {
             NumericUpDown n = new NumericUpDown { Left = left, Top = top, Width = 100, Minimum = -360, Maximum = 360, DecimalPlaces = 1, Value = (decimal)value };
             n.ValueChanged += (s, e) => InputsChanged();
+            NumberBox.Keep(n);
             return n;
         }
 

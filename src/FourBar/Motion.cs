@@ -1,7 +1,18 @@
 using System;
+using System.Globalization;
+using System.Windows.Forms;
 
 namespace FourBar
 {
+    /// <summary>A number box that was emptied (or left with text that is not a number) shows the value in use again when it loses the focus.</summary>
+    public static class NumberBox
+    {
+        public static void Keep(NumericUpDown n)
+        {
+            n.Leave += (s, e) => n.Text = n.Value.ToString("F" + n.DecimalPlaces, CultureInfo.CurrentCulture);
+        }
+    }
+
     /// <summary>Input motion for the animated previews: full turns for a crank, back and forth for a rocker.</summary>
     public static class Motion
     {

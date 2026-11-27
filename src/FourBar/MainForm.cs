@@ -113,12 +113,13 @@ namespace FourBar
             GroupBox gAnim = new GroupBox { Text = "Motion", Width = 310, Height = 150 };
             btnPlay = new Button { Text = "Pause", Left = 10, Top = 22, Width = 80 };
             btnPlay.Click += (s, e) => TogglePlay();
-            tbSpeed = new TrackBar { Left = 100, Top = 18, Width = 200, Minimum = 5, Maximum = 240, Value = 60, TickFrequency = 30 };
+            tbSpeed = new TrackBar { Left = 100, Top = 18, Width = 200, AutoSize = false, Height = 32, Minimum = 5, Maximum = 240, Value = 60, TickFrequency = 30 };
             Label lblSpeed = new Label { Text = "Speed (deg/s)", Left = 100, Top = 52, Width = 200 };
             Label lblA = new Label { Text = "Input angle (deg)", Left = 10, Top = 80, Width = 110 };
             nudAngle = new NumericUpDown { Left = 120, Top = 78, Width = 70, Minimum = 0, Maximum = 360, DecimalPlaces = 1 };
             tbAngle = new TrackBar { Left = 6, Top = 104, Width = 296, Minimum = 0, Maximum = 3600, TickFrequency = 600 };
             nudAngle.ValueChanged += (s, e) => { if (!updating) SetAngle((double)nudAngle.Value * Math.PI / 180); };
+            NumberBox.Keep(nudAngle);
             tbAngle.Scroll += (s, e) => { if (!updating) SetAngle(tbAngle.Value / 10.0 * Math.PI / 180); };
             gAnim.Controls.AddRange(new Control[] { btnPlay, tbSpeed, lblSpeed, lblA, nudAngle, tbAngle });
 
@@ -192,6 +193,7 @@ namespace FourBar
                 updating = true; SetSlider(t, (double)n.Value); updating = false;
                 setter((double)n.Value); RefreshAll();
             };
+            NumberBox.Keep(n);
             t.Scroll += (s, e) =>
             {
                 if (updating) return;
@@ -288,7 +290,7 @@ namespace FourBar
             SyncAngleControls();
             Summary s = Analysis.Analyze(model, 720);
             info.Text = string.Join(Environment.NewLine, Analysis.Describe(s));
-            stKind.Text = designName + "   |   " + Analysis.KindName(s.Kind);
+            stKind.Text = designName + "   |   " + Analysis.TypeText(s);
             UpdateStatus();
         }
 

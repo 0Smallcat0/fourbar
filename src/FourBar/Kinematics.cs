@@ -228,7 +228,7 @@ namespace FourBar
         public static List<string> Describe(Summary s)
         {
             List<string> t = new List<string>();
-            t.Add(KindName(s.Kind));
+            t.Add(TypeText(s));
             t.Add(string.Format("Assembles over {0:P0} of 360 deg", s.ValidFraction));
             if (s.ValidFraction > 0)
             {
@@ -246,6 +246,12 @@ namespace FourBar
             }
             else t.Add("No dead points in the input sweep");
             return t;
+        }
+
+        /// <summary>The type of the analysed design; a design that cannot be assembled at any crank angle has no type.</summary>
+        public static string TypeText(Summary s)
+        {
+            return s.ValidFraction <= 0 ? "Cannot be assembled at any crank angle" : KindName(s.Kind);
         }
 
         public static string KindName(LinkageKind k)
