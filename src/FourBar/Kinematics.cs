@@ -14,6 +14,8 @@ namespace FourBar
         public double Alpha3, Alpha4;           // angular acceleration for omega2 = 1 rad/s, alpha2 = 0
         public double VPx, VPy, APx, APy;       // velocity and acceleration of P for the same input
         public double TransmissionDeg;          // angle between coupler and rocker, 0..180
+        /// <summary>The transmission angle as it is judged and shown everywhere: the smaller of the angle and its supplement, 0..90.</summary>
+        public double EffectiveTransmissionDeg { get { return Math.Min(TransmissionDeg, 180 - TransmissionDeg); } }
     }
 
     public enum LinkageKind { CrankRocker, DoubleCrank, RockerCrank, DoubleRocker, TripleRocker, Change }
@@ -194,7 +196,7 @@ namespace FourBar
                 prev = p.Valid;
                 if (!p.Valid) continue;
                 if (i < steps) valid++;
-                double eff = Math.Min(p.TransmissionDeg, 180 - p.TransmissionDeg);
+                double eff = p.EffectiveTransmissionDeg;
                 if (eff < r.MinTrans) { r.MinTrans = eff; r.MinTransAtDeg = deg; }
                 if (eff > r.MaxTrans) r.MaxTrans = eff;
                 double out4 = p.Theta4 * 180 / Math.PI;

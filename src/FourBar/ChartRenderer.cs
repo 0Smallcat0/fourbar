@@ -19,7 +19,7 @@ namespace FourBar
         { Key = "Output angle theta4 (deg)", Value = p => p.Theta4 * 180 / Math.PI, Color = Color.DarkOrange };
 
         public static readonly ChartSpec Transmission = new ChartSpec
-        { Key = "Effective transmission angle (deg)", Value = p => Math.Min(p.TransmissionDeg, 180 - p.TransmissionDeg), Min = 0, Max = 90, Warn = 40, Color = Color.SeaGreen };
+        { Key = "Effective transmission angle (deg)", Value = p => p.EffectiveTransmissionDeg, Min = 0, Max = 90, Warn = 40, Color = Color.SeaGreen };
 
         public static readonly ChartSpec VelocityRatio = new ChartSpec
         { Key = "Output velocity ratio  omega4 / omega2", Value = p => p.Omega4, Color = Color.RoyalBlue };

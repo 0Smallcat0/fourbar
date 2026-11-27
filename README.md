@@ -150,13 +150,13 @@ Freudenstein 方程式 `-K1·cos φ + K2·cos ψ + K3 = cos(φ - ψ)`，其中 `
 | `MainForm.cs`、`PathForm.cs`、`SynthesisForm.cs`、`LibraryForm.cs`、`CompareForm.cs`、`ChallengeForm.cs`、`TourForm.cs` | 各視窗 |
 | `CanvasPanel.cs`、`PlotPanel.cs`、`PreviewPanel.cs`、`Motion.cs` | 互動控制項與動畫 |
 | `ReportPrinter.cs` | 列印報告 |
-| `SelfTest.cs`、`InteractionTest.cs`、`LangTest.cs`、`DbTest.cs`、`UndoTest.cs`、`TourTest.cs`、`ScreenShots.cs` | 檢查與文件圖片 |
+| `SelfTest.cs`、`InteractionTest.cs`、`LangTest.cs`、`DbTest.cs`、`UndoTest.cs`、`FixTest.cs`、`TourTest.cs`、`ScreenShots.cs` | 檢查與文件圖片 |
 
 視窗全部用程式碼建立（沒有設計工具產生的檔案）。
 
 ## 測試
 
-自我測試涵蓋：隨機機構的迴路閉合、速度與加速度對數值微分、Grashof 分類、死點、兩種合成法、設計檔格式、資料庫（暫存資料庫檔上的儲存、重新命名、刪除、分數、SQL 注入字串、連線關閉）、中英文介面的版面（無截斷、無重疊）與完整翻譯、復原與重做（滑鼠拖曳、數字框、滑桿、載入設計、選單）、示範導覽的每一步、列印頁面、謎題規則，以及真實控制項上的滑鼠與鍵盤處理。最新結果：[docs/selftest-result-2026-11-28.txt](docs/selftest-result-2026-11-28.txt)（114 項全部通過）。
+自我測試涵蓋：隨機機構的迴路閉合、速度與加速度對數值微分、Grashof 分類、死點、兩種合成法、設計檔格式、資料庫（暫存資料庫檔上的儲存、重新命名、刪除、分數、SQL 注入字串、連線關閉）、中英文介面的版面（無截斷、無重疊）與完整翻譯、復原與重做（滑鼠拖曳、數字框、滑桿、載入設計、選單）、傳動角標示與滑桿範圍、路徑合成的形狀選單、示範導覽的每一步、列印頁面、謎題規則，以及真實控制項上的滑鼠與鍵盤處理。最新結果：[docs/selftest-result-2026-11-28.txt](docs/selftest-result-2026-11-28.txt)（125 項全部通過）。
 
 ---
 
@@ -292,10 +292,10 @@ A coupler curve keeps its shape when the mechanism is moved, rotated or scaled, 
 | `MainForm.cs`, `PathForm.cs`, `SynthesisForm.cs`, `LibraryForm.cs`, `CompareForm.cs`, `ChallengeForm.cs`, `TourForm.cs` | Windows |
 | `CanvasPanel.cs`, `PlotPanel.cs`, `PreviewPanel.cs`, `Motion.cs` | Interactive controls and animation |
 | `ReportPrinter.cs` | The printed report |
-| `SelfTest.cs`, `InteractionTest.cs`, `LangTest.cs`, `DbTest.cs`, `UndoTest.cs`, `TourTest.cs`, `ScreenShots.cs` | Checks and documentation pictures |
+| `SelfTest.cs`, `InteractionTest.cs`, `LangTest.cs`, `DbTest.cs`, `UndoTest.cs`, `FixTest.cs`, `TourTest.cs`, `ScreenShots.cs` | Checks and documentation pictures |
 
 The windows are built in code (no designer files).
 
 ## Tests
 
-The self test covers loop closure on random linkages, velocity and acceleration against numerical derivatives, Grashof classification, dead points, both synthesis methods, the design file format, the database (save, rename, delete, scores, SQL-injection strings, closed connections on a temporary database file), the layout of every window in both languages (no clipped or overlapping text) and the completeness of the translation, undo and redo (mouse drags, number boxes, slider, loading a design, the menu), every step of the demo tour, the printed page, the puzzle rules, and mouse and keyboard handling on the real controls. Latest result: [docs/selftest-result-2026-11-28.txt](docs/selftest-result-2026-11-28.txt) (114 checks passed).
+The self test covers loop closure on random linkages, velocity and acceleration against numerical derivatives, Grashof classification, dead points, both synthesis methods, the design file format, the database (save, rename, delete, scores, SQL-injection strings, closed connections on a temporary database file), the layout of every window in both languages (no clipped or overlapping text) and the completeness of the translation, undo and redo (mouse drags, number boxes, slider, loading a design, the menu), the transmission-angle label, slider ranges, the shape box of the path synthesis, every step of the demo tour, the printed page, the puzzle rules, and mouse and keyboard handling on the real controls. Latest result: [docs/selftest-result-2026-11-28.txt](docs/selftest-result-2026-11-28.txt) (125 checks passed).

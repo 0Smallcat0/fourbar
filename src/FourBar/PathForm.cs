@@ -24,6 +24,10 @@ namespace FourBar
         CancellationTokenSource cancel;
         double angle;
         int seed = 1;
+        bool choosing;                               // a shape of the box is being put on the board (so the box keeps showing it)
+
+        internal SketchPanel Sketch { get { return sketch; } }
+        internal string ShapeBoxText { get { return shapes.Text; } }
 
         /// <summary>The mechanism accepted by the user and the path it was fitted to.</summary>
         public Linkage Result { get; private set; }
@@ -38,18 +42,20 @@ namespace FourBar
             StartPosition = FormStartPosition.CenterParent;
 
             sketch = new SketchPanel { Dock = DockStyle.Fill };
-            sketch.PathDrawn += () => { Result = null; use.Enabled = false; find.Enabled = true; report.Text = Loc.T("Path ready. Press \"Find mechanism\"."); };
+            sketch.PathDrawn += () => { if (!choosing) shapes.SelectedIndex = 0; Result = null; use.Enabled = false; find.Enabled = true; report.Text = Loc.T("Path ready. Press \"Find mechanism\"."); };
 
             Panel side = new Panel { Dock = DockStyle.Right, Width = 300, Padding = new Padding(8) };
             GroupBox target = new GroupBox { Text = Loc.T("1. Target path"), Left = 8, Top = 8, Width = 284, Height = 122 };
             target.Controls.Add(new Label { Text = Loc.T("Draw with the left mouse button, or pick:"), Left = 10, Top = 22, Width = 264 });
             shapes = new ComboBox { Left = 10, Top = 48, Width = 262, DropDownStyle = ComboBoxStyle.DropDownList };
+            shapes.Items.Add(Loc.T("Pick a shape..."));        // what the box shows until a shape is picked
             foreach (string name in PathSynthesis.ShapeNames) shapes.Items.Add(Loc.T(name));
-            shapes.SelectionChangeCommitted += (s, e) => sketch.SetPath(PathSynthesis.Shape(PathSynthesis.ShapeNames[shapes.SelectedIndex]));
+            shapes.SelectedIndex = 0;
+            shapes.SelectionChangeCommitted += (s, e) => { if (shapes.SelectedIndex > 0) PutShape(PathSynthesis.ShapeNames[shapes.SelectedIndex - 1]); };
             Button copy = new Button { Text = Loc.T("Copy current curve"), Left = 10, Top = 82, Width = 150, Height = 28 };
             copy.Click += (s, e) => CopyCurve(current);
             clear = new Button { Text = Loc.T("Clear"), Left = 172, Top = 82, Width = 100, Height = 28 };
-            clear.Click += (s, e) => { sketch.Clear(); find.Enabled = false; use.Enabled = false; Result = null; report.Text = Loc.T("Draw a closed path."); };
+            clear.Click += (s, e) => { sketch.Clear(); shapes.SelectedIndex = 0; find.Enabled = false; use.Enabled = false; Result = null; report.Text = Loc.T("Draw a closed path."); };
             target.Controls.AddRange(new Control[] { shapes, copy, clear });
 
             GroupBox search = new GroupBox { Text = Loc.T("2. Search"), Left = 8, Top = 138, Width = 284, Height = 162 };
@@ -94,8 +100,14 @@ namespace FourBar
         /// <summary>Preset a shape (used by the screenshot mode).</summary>
         public void SelectShape(string name)
         {
-            shapes.SelectedIndex = Array.IndexOf(PathSynthesis.ShapeNames, name);
-            sketch.SetPath(PathSynthesis.Shape(name));
+            PutShape(name);
+        }
+
+        void PutShape(string name)
+        {
+            choosing = true;
+            try { shapes.SelectedIndex = Array.IndexOf(PathSynthesis.ShapeNames, name) + 1; sketch.SetPath(PathSynthesis.Shape(name)); }
+            finally { choosing = false; }
         }
 
         /// <summary>Show a finished search result (used by the screenshot mode and after each search).</summary>

@@ -204,10 +204,12 @@ namespace FourBar
         /// <summary>Switch the interface language: the whole window is built again in the new language around the same design.</summary>
         internal Linkage Design { get { return model; } }
         internal CanvasPanel Canvas { get { return canvas; } }
+        internal string StatusText { get { return stAngle.Text; } }
         internal PointF[] TargetPath { get { return target; } }
         internal NumericUpDown CrankBox { get { return nudR2; } }
         internal NumericUpDown GroundBox { get { return nudD; } }
         internal TrackBar CrankSlider { get { return tbR2; } }
+        internal TrackBar GroundSlider { get { return tbD; } }
         internal ToolStripMenuItem UndoItem { get { return miUndo; } }
         internal ToolStripMenuItem RedoItem { get { return miRedo; } }
         internal string DesignName { get { return designName; } }
@@ -266,7 +268,7 @@ namespace FourBar
             decimal hardMax = min < 0 ? (decimal)max : (decimal)Linkage.MaxLength;
             decimal hardMin = min > 0 ? (decimal)Linkage.MinLength : (decimal)min;
             NumericUpDown n = new NumericUpDown { Left = 138, Top = top, Width = 62, DecimalPlaces = decimals, Minimum = hardMin, Maximum = hardMax, Value = (decimal)value, Increment = 1 };
-            TrackBar t = new TrackBar { Left = 204, Top = top - 2, Width = 100, AutoSize = false, Height = 32, Minimum = (int)min, Maximum = (int)max, Value = (int)Math.Round(value), TickStyle = TickStyle.None };
+            TrackBar t = new TrackBar { Left = 204, Top = top - 2, Width = 100, AutoSize = false, Height = 32, Minimum = (int)min, Maximum = (int)max, Value = (int)Math.Round(value), TickStyle = TickStyle.None, Tag = (int)max };
             n.ValueChanged += (s, e) =>
             {
                 if (updating) return;
@@ -286,9 +288,12 @@ namespace FourBar
             nud = n; tb = t;
         }
 
+        /// <summary>The slider covers its usual range, grows for a larger value and goes back to the usual range when the value is small again.</summary>
         static void SetSlider(TrackBar t, double v)
         {
-            if (v > t.Maximum) t.Maximum = (int)Math.Ceiling(v);
+            int usual = t.Tag is int ? (int)t.Tag : t.Maximum;
+            int wanted = (int)Math.Max(usual, Math.Ceiling(v));
+            if (t.Maximum != wanted) t.Maximum = wanted;
             t.Value = (int)Math.Max(t.Minimum, Math.Min(t.Maximum, Math.Round(v)));
         }
 
@@ -449,7 +454,7 @@ namespace FourBar
         {
             Pose p = model.Solve(theta2);
             stAngle.Text = p.Valid
-                ? Loc.F("theta2 {0:F1}  theta3 {1:F1}  theta4 {2:F1}  mu {3:F1}  w4/w2 {4:F2}", theta2 * 180 / Math.PI, Deg(p.Theta3), Deg(p.Theta4), p.TransmissionDeg, p.Omega4)
+                ? Loc.F("theta2 {0:F1}  theta3 {1:F1}  theta4 {2:F1}  mu {3:F1}  w4/w2 {4:F2}", theta2 * 180 / Math.PI, Deg(p.Theta3), Deg(p.Theta4), p.EffectiveTransmissionDeg, p.Omega4)
                 : Loc.F("theta2 {0}  (cannot assemble)", (theta2 * 180 / Math.PI).ToString("F1"));
         }
 

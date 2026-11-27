@@ -163,7 +163,7 @@ namespace FourBar
                 else
                 {
                     PointF a = LocalToScreen(s.Ax, s.Ay), b = LocalToScreen(s.Bx, s.By), p = LocalToScreen(s.Px, s.Py);
-                    double eff = Math.Min(s.TransmissionDeg, 180 - s.TransmissionDeg);
+                    double eff = s.EffectiveTransmissionDeg;
                     Color tc = eff >= 40 ? Color.SeaGreen : (eff >= 30 ? Color.DarkOrange : Color.Red);
                     using (Brush tri = new SolidBrush(Color.FromArgb(60, tc))) g.FillPolygon(tri, new[] { a, b, p });
                     DrawLink(g, Color.RoyalBlue, o2, a);
@@ -179,12 +179,18 @@ namespace FourBar
                         g.DrawString("A", f, Brushes.Black, a.X + 6, a.Y - 18);
                         g.DrawString("B", f, Brushes.Black, b.X + 6, b.Y - 18);
                         g.DrawString("P", f, Brushes.Magenta, p.X + 6, p.Y + 4);
-                        g.DrawString(Loc.F("theta2 = {0:F1} deg   mu = {1:F1} deg", theta2 * 180 / Math.PI, s.TransmissionDeg), f, Brushes.Black, Area.X + 8, Area.Y + 8);
+                        g.DrawString(AngleLabel(theta2, s), f, Brushes.Black, Area.X + 8, Area.Y + 8);
                         if (eff < 30) g.DrawString(Loc.T("Transmission angle too small (near dead point)"), f, Brushes.Red, Area.X + 8, Area.Y + 26);
                     }
                 }
             }
             g.Restore(state);
+        }
+
+        /// <summary>The text at the top of the drawing: crank angle and transmission angle (the effective one, as in the chart).</summary>
+        internal static string AngleLabel(double theta2, Pose s)
+        {
+            return Loc.F("theta2 = {0:F1} deg   mu = {1:F1} deg", theta2 * 180 / Math.PI, s.EffectiveTransmissionDeg);
         }
 
         void DrawGates(Graphics g)

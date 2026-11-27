@@ -38,6 +38,7 @@ namespace FourBar
             Section(log, check, "gate challenge", () => Game(log, check));
             Section(log, check, "mouse and keyboard", () => InteractionTest.Run(log, check));
             Section(log, check, "undo and redo", () => UndoTest.Run(log, check));
+            Section(log, check, "small fixes", () => FixTest.Run(log, check));
             Section(log, check, "demo tour", () => TourTest.Run(log, check));
             Section(log, check, "languages and layout", () => LangTest.Run(log, check));
             Loc.Chinese = chinese;
