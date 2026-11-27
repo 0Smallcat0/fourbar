@@ -31,45 +31,46 @@ namespace FourBar
 
         public PathForm(Linkage current)
         {
-            Text = "Path synthesis - draw a path, get a mechanism";
+            Font = Loc.Ui();
+            Text = Loc.T("Path synthesis - draw a path, get a mechanism");
             ClientSize = new Size(1040, 660);
             MinimumSize = new Size(860, 560);
             StartPosition = FormStartPosition.CenterParent;
 
             sketch = new SketchPanel { Dock = DockStyle.Fill };
-            sketch.PathDrawn += () => { Result = null; use.Enabled = false; find.Enabled = true; report.Text = "Path ready. Press \"Find mechanism\"."; };
+            sketch.PathDrawn += () => { Result = null; use.Enabled = false; find.Enabled = true; report.Text = Loc.T("Path ready. Press \"Find mechanism\"."); };
 
             Panel side = new Panel { Dock = DockStyle.Right, Width = 300, Padding = new Padding(8) };
-            GroupBox target = new GroupBox { Text = "1. Target path", Left = 8, Top = 8, Width = 284, Height = 122 };
-            target.Controls.Add(new Label { Text = "Draw with the left mouse button, or pick:", Left = 10, Top = 22, Width = 264 });
+            GroupBox target = new GroupBox { Text = Loc.T("1. Target path"), Left = 8, Top = 8, Width = 284, Height = 122 };
+            target.Controls.Add(new Label { Text = Loc.T("Draw with the left mouse button, or pick:"), Left = 10, Top = 22, Width = 264 });
             shapes = new ComboBox { Left = 10, Top = 48, Width = 262, DropDownStyle = ComboBoxStyle.DropDownList };
-            shapes.Items.AddRange(PathSynthesis.ShapeNames);
-            shapes.SelectionChangeCommitted += (s, e) => sketch.SetPath(PathSynthesis.Shape((string)shapes.SelectedItem));
-            Button copy = new Button { Text = "Copy current curve", Left = 10, Top = 82, Width = 150, Height = 28 };
+            foreach (string name in PathSynthesis.ShapeNames) shapes.Items.Add(Loc.T(name));
+            shapes.SelectionChangeCommitted += (s, e) => sketch.SetPath(PathSynthesis.Shape(PathSynthesis.ShapeNames[shapes.SelectedIndex]));
+            Button copy = new Button { Text = Loc.T("Copy current curve"), Left = 10, Top = 82, Width = 150, Height = 28 };
             copy.Click += (s, e) => CopyCurve(current);
-            clear = new Button { Text = "Clear", Left = 172, Top = 82, Width = 100, Height = 28 };
-            clear.Click += (s, e) => { sketch.Clear(); find.Enabled = false; use.Enabled = false; Result = null; report.Text = "Draw a closed path."; };
+            clear = new Button { Text = Loc.T("Clear"), Left = 172, Top = 82, Width = 100, Height = 28 };
+            clear.Click += (s, e) => { sketch.Clear(); find.Enabled = false; use.Enabled = false; Result = null; report.Text = Loc.T("Draw a closed path."); };
             target.Controls.AddRange(new Control[] { shapes, copy, clear });
 
-            GroupBox search = new GroupBox { Text = "2. Search", Left = 8, Top = 138, Width = 284, Height = 162 };
-            search.Controls.Add(new Label { Text = "Min transmission angle", Left = 10, Top = 26, Width = 150 });
+            GroupBox search = new GroupBox { Text = Loc.T("2. Search"), Left = 8, Top = 138, Width = 284, Height = 162 };
+            search.Controls.Add(new Label { Text = Loc.T("Min transmission angle"), Left = 10, Top = 26, Width = 150 });
             minTrans = new NumericUpDown { Left = 172, Top = 22, Width = 100, Minimum = 0, Maximum = 60, Value = 30 };
             NumberBox.Keep(minTrans);
-            search.Controls.Add(new Label { Text = "Effort", Left = 10, Top = 60, Width = 150 });
+            search.Controls.Add(new Label { Text = Loc.T("Effort"), Left = 10, Top = 60, Width = 150 });
             effort = new ComboBox { Left = 172, Top = 56, Width = 100, DropDownStyle = ComboBoxStyle.DropDownList };
-            effort.Items.AddRange(new object[] { "Quick", "Normal", "Thorough" });
+            effort.Items.AddRange(new object[] { Loc.T("Quick"), Loc.T("Normal"), Loc.T("Thorough") });
             effort.SelectedIndex = 1;
-            find = new Button { Text = "Find mechanism", Left = 10, Top = 92, Width = 150, Height = 30, Enabled = false };
+            find = new Button { Text = Loc.T("Find mechanism"), Left = 10, Top = 92, Width = 150, Height = 30, Enabled = false };
             find.Click += Find_Click;
-            stop = new Button { Text = "Stop", Left = 172, Top = 92, Width = 100, Height = 30, Enabled = false };
+            stop = new Button { Text = Loc.T("Stop"), Left = 172, Top = 92, Width = 100, Height = 30, Enabled = false };
             stop.Click += (s, e) => { if (cancel != null) cancel.Cancel(); };
             progress = new ProgressBar { Left = 10, Top = 132, Width = 262, Height = 16 };
             search.Controls.AddRange(new Control[] { minTrans, effort, find, stop, progress });
 
-            GroupBox outcome = new GroupBox { Text = "3. Result", Left = 8, Top = 308, Width = 284, Height = 250 };
-            report = new Label { Left = 10, Top = 22, Width = 264, Height = 172, Font = new Font("Consolas", 9), Text = "Draw a closed path." };
-            use = new Button { Text = "Use this mechanism", Left = 10, Top = 204, Width = 150, Height = 30, Enabled = false, DialogResult = DialogResult.OK };
-            Button close = new Button { Text = "Cancel", Left = 172, Top = 204, Width = 100, Height = 30, DialogResult = DialogResult.Cancel };
+            GroupBox outcome = new GroupBox { Text = Loc.T("3. Result"), Left = 8, Top = 308, Width = 284, Height = 250 };
+            report = new Label { Left = 10, Top = 22, Width = 264, Height = 172, Font = Loc.Mono(9), Text = Loc.T("Draw a closed path.") };
+            use = new Button { Text = Loc.T("Use this mechanism"), Left = 10, Top = 204, Width = 150, Height = 30, Enabled = false, DialogResult = DialogResult.OK };
+            Button close = new Button { Text = Loc.T("Cancel"), Left = 172, Top = 204, Width = 100, Height = 30, DialogResult = DialogResult.Cancel };
             CancelButton = close;
             outcome.Controls.AddRange(new Control[] { report, use, close });
             side.Controls.AddRange(new Control[] { target, search, outcome });
@@ -93,7 +94,7 @@ namespace FourBar
         /// <summary>Preset a shape (used by the screenshot mode).</summary>
         public void SelectShape(string name)
         {
-            shapes.SelectedItem = name;
+            shapes.SelectedIndex = Array.IndexOf(PathSynthesis.ShapeNames, name);
             sketch.SetPath(PathSynthesis.Shape(name));
         }
 
@@ -101,10 +102,10 @@ namespace FourBar
         public void ShowResult(PathResult r, bool finished)
         {
             sketch.ShowMechanism(r.Model);
-            report.Text = string.Format(
+            report.Text = Loc.F(
                 "{0}\r\nError (RMS)   {1:F2} units\r\n              {2:P2} of path size\r\nMin trans.    {3:F1} deg\r\n\r\n" +
                 "d   {4,8:F2}\r\nr2  {5,8:F2}  (crank)\r\nr3  {6,8:F2}\r\nr4  {7,8:F2}\r\np   {8,8:F2}",
-                finished ? "Best design found" : "Searching, run " + r.Run + " of " + r.Runs,
+                finished ? Loc.T("Best design found") : Loc.F("Searching, run {0} of {1}", r.Run, r.Runs),
                 r.RmsError, r.RelativeError, r.MinTransDeg, r.Model.D, r.Model.R2, r.Model.R3, r.Model.R4, r.Model.P);
             Result = r.Model;
             use.Enabled = finished;
@@ -114,7 +115,7 @@ namespace FourBar
         {
             List<PointF> curve = PathSynthesis.CouplerCurve(m, 240);
             if (curve == null)
-                MessageBox.Show(this, "The crank of the current design cannot turn a full circle, so its coupler curve is not one closed loop.",
+                MessageBox.Show(this, Loc.T("The crank of the current design cannot turn a full circle, so its coupler curve is not one closed loop."),
                     Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
             else sketch.SetPath(curve);
         }
@@ -137,7 +138,7 @@ namespace FourBar
             cancel = new CancellationTokenSource();
             CancellationToken token = cancel.Token;
             SetBusy(true);
-            report.Text = "Searching...";
+            report.Text = Loc.T("Searching...");
             bool finished = false;
             // Progress<T> brings the reports from the worker thread back to the user interface thread
             IProgress<PathResult> updates = new Progress<PathResult>(r =>
@@ -152,7 +153,7 @@ namespace FourBar
                 PathResult best = await Task.Run(() => PathSynthesis.Run(target, options, updates.Report, token));
                 finished = true;
                 if (IsDisposed) return;
-                if (best == null) report.Text = "Stopped before a design was found.";
+                if (best == null) report.Text = Loc.T("Stopped before a design was found.");
                 else
                 {
                     ShowResult(best, true);
@@ -278,7 +279,7 @@ namespace FourBar
             {
                 View.Area = ClientRectangle;
                 View.Draw(g, Theta2);
-                using (Font f = new Font("Segoe UI", 9)) g.DrawString("dashed: your path     pink: coupler curve of the mechanism", f, Brushes.DimGray, 8, 8);
+                using (Font f = Loc.Ui(9)) g.DrawString(Loc.T("dashed: your path     pink: coupler curve of the mechanism"), f, Brushes.DimGray, 8, 8);
                 return;
             }
             using (Pen axis = new Pen(Color.FromArgb(230, 230, 230)))
@@ -289,9 +290,9 @@ namespace FourBar
             List<PointF> shown = drawing ? stroke : (Target == null ? null : new List<PointF>(Target));
             if (shown == null || shown.Count < 2)
             {
-                using (Font f = new Font("Segoe UI", 12))
+                using (Font f = Loc.Ui(12))
                 using (StringFormat centre = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                    g.DrawString("Hold the left mouse button and draw one closed loop here.", f, Brushes.Gray, ClientRectangle, centre);
+                    g.DrawString(Loc.T("Hold the left mouse button and draw one closed loop here."), f, Brushes.Gray, ClientRectangle, centre);
                 return;
             }
             PointF[] pts = new PointF[shown.Count];

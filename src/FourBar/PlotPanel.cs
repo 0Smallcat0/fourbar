@@ -35,7 +35,7 @@ namespace FourBar
         {
             base.OnPaint(e);
             if (Model == null || sweep == null) return;
-            using (Font font = new Font("Segoe UI", 8))
+            using (Font font = Loc.Ui(8))
             {
                 float row = (float)ClientSize.Height / charts.Length;
                 for (int i = 0; i < charts.Length; i++)

@@ -22,6 +22,8 @@ namespace FourBar
                 if (!ok) fail++;
             };
 
+            bool chinese = Loc.Chinese;
+            Loc.Chinese = false;                       // the checks of the old sections compare English texts; the language section follows below
             Section(log, check, "position, velocity, acceleration", () =>
             {
                 LoopClosure(log, check);
@@ -34,6 +36,8 @@ namespace FourBar
             Section(log, check, "printed report", () => Report(log, check));
             Section(log, check, "gate challenge", () => Game(log, check));
             Section(log, check, "mouse and keyboard", () => InteractionTest.Run(log, check));
+            Section(log, check, "languages and layout", () => LangTest.Run(log, check));
+            Loc.Chinese = chinese;
 
             log.AppendLine();
             log.AppendLine(fail == 0 ? "ALL PASSED (" + total + " checks)" : fail + " of " + total + " checks FAILED");

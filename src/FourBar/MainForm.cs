@@ -18,8 +18,10 @@ namespace FourBar
         int dir = 1;
         bool updating;
         string currentFile;
-        string designName = "Crank-rocker (default)";
+        string designName = Loc.T("Crank-rocker (default)");
+        string designKey = "Crank-rocker (default)";   // English key while the name is one the program made up, so a language switch can translate it
 
+        SplitContainer split;
         CanvasPanel canvas;
         readonly List<PlotPanel> plots = new List<PlotPanel>();
         Label info;
@@ -35,7 +37,8 @@ namespace FourBar
 
         public MainForm()
         {
-            Text = "FourBar - four-bar linkage analysis and synthesis";
+            Font = Loc.Ui();
+            Text = Loc.T("FourBar - four-bar linkage analysis and synthesis");
             ClientSize = new Size(1180, 760);
             MinimumSize = new Size(980, 640);
             StartPosition = FormStartPosition.CenterScreen;
@@ -53,40 +56,45 @@ namespace FourBar
         void BuildUi()
         {
             MenuStrip menu = new MenuStrip();
-            ToolStripMenuItem file = new ToolStripMenuItem("&File");
-            file.DropDownItems.Add(Item("&New (default)", Keys.Control | Keys.N, (s, e) => LoadModel(new Linkage(), "Crank-rocker (default)")));
-            file.DropDownItems.Add(Item("&Open design...", Keys.Control | Keys.O, OpenDesign));
-            file.DropDownItems.Add(Item("&Save design...", Keys.Control | Keys.S, SaveDesign));
-            file.DropDownItems.Add(Item("Design &library...", Keys.Control | Keys.L, OpenLibrary));
+            ToolStripMenuItem file = new ToolStripMenuItem(Loc.T("&File"));
+            file.DropDownItems.Add(Item(Loc.T("&New (default)"), Keys.Control | Keys.N, (s, e) => LoadModel(new Linkage(), Loc.T("Crank-rocker (default)"), null, "Crank-rocker (default)")));
+            file.DropDownItems.Add(Item(Loc.T("&Open design..."), Keys.Control | Keys.O, OpenDesign));
+            file.DropDownItems.Add(Item(Loc.T("&Save design..."), Keys.Control | Keys.S, SaveDesign));
+            file.DropDownItems.Add(Item(Loc.T("Design &library..."), Keys.Control | Keys.L, OpenLibrary));
             file.DropDownItems.Add(new ToolStripSeparator());
-            file.DropDownItems.Add(Item("Export &CSV (360 steps)...", Keys.Control | Keys.E, ExportCsv));
-            file.DropDownItems.Add(Item("Export P&NG picture...", Keys.Control | Keys.G, ExportPng));
+            file.DropDownItems.Add(Item(Loc.T("Export &CSV (360 steps)..."), Keys.Control | Keys.E, ExportCsv));
+            file.DropDownItems.Add(Item(Loc.T("Export P&NG picture..."), Keys.Control | Keys.G, ExportPng));
             file.DropDownItems.Add(new ToolStripSeparator());
-            file.DropDownItems.Add(Item("Page set&up...", Keys.None, PageSetup));
-            file.DropDownItems.Add(Item("Print pre&view...", Keys.Control | Keys.Shift | Keys.P, PrintPreview));
-            file.DropDownItems.Add(Item("&Print report...", Keys.Control | Keys.P, Print));
+            file.DropDownItems.Add(Item(Loc.T("Page set&up..."), Keys.None, PageSetup));
+            file.DropDownItems.Add(Item(Loc.T("Print pre&view..."), Keys.Control | Keys.Shift | Keys.P, PrintPreview));
+            file.DropDownItems.Add(Item(Loc.T("&Print report..."), Keys.Control | Keys.P, Print));
             file.DropDownItems.Add(new ToolStripSeparator());
-            file.DropDownItems.Add(Item("E&xit", Keys.Alt | Keys.F4, (s, e) => Close()));
+            file.DropDownItems.Add(Item(Loc.T("E&xit"), Keys.Alt | Keys.F4, (s, e) => Close()));
 
-            ToolStripMenuItem examples = new ToolStripMenuItem("&Examples");
-            foreach (KeyValuePair<string, Linkage> ex in DesignStore.Examples())
+            ToolStripMenuItem examples = new ToolStripMenuItem(Loc.T("&Examples"));
+            foreach (KeyValuePair<string, Linkage> ex in DesignStore.ExampleKeys())
             {
-                string name = ex.Key; Linkage design = ex.Value;
-                examples.DropDownItems.Add(Item(name, Keys.None, (s, e) => LoadModel(design.Clone(), name)));
+                string key = ex.Key; Linkage design = ex.Value;
+                examples.DropDownItems.Add(Item(Loc.T(key), Keys.None, (s, e) => LoadModel(design.Clone(), Loc.T(key), null, key)));
             }
 
-            ToolStripMenuItem tools = new ToolStripMenuItem("&Tools");
-            tools.DropDownItems.Add(Item("&Path synthesis (draw a path)...", Keys.Control | Keys.D, OpenPathSynthesis));
-            tools.DropDownItems.Add(Item("&Function synthesis (3 precision points)...", Keys.Control | Keys.M, OpenSynthesis));
-            tools.DropDownItems.Add(Item("&Compare with a design file...", Keys.Control | Keys.K, CompareWithFile));
-            tools.DropDownItems.Add(Item("&Gate challenge...", Keys.Control | Keys.J, OpenChallenge));
+            ToolStripMenuItem tools = new ToolStripMenuItem(Loc.T("&Tools"));
+            tools.DropDownItems.Add(Item(Loc.T("&Path synthesis (draw a path)..."), Keys.Control | Keys.D, OpenPathSynthesis));
+            tools.DropDownItems.Add(Item(Loc.T("&Function synthesis (3 precision points)..."), Keys.Control | Keys.M, OpenSynthesis));
+            tools.DropDownItems.Add(Item(Loc.T("&Compare with a design file..."), Keys.Control | Keys.K, CompareWithFile));
+            tools.DropDownItems.Add(Item(Loc.T("&Gate challenge..."), Keys.Control | Keys.J, OpenChallenge));
             tools.DropDownItems.Add(new ToolStripSeparator());
-            tools.DropDownItems.Add(Item("&Reset view", Keys.Control | Keys.R, (s, e) => canvas.ResetView()));
-            tools.DropDownItems.Add(Item("Run &self test", Keys.None, RunSelfTestFromMenu));
-            ToolStripMenuItem help = new ToolStripMenuItem("&Help");
-            help.DropDownItems.Add(Item("&Mouse and keyboard", Keys.F1, ShowControls));
-            help.DropDownItems.Add(Item("&About", Keys.None, ShowAbout));
-            menu.Items.AddRange(new ToolStripItem[] { file, examples, tools, help });
+            tools.DropDownItems.Add(Item(Loc.T("&Reset view"), Keys.Control | Keys.R, (s, e) => canvas.ResetView()));
+            tools.DropDownItems.Add(Item(Loc.T("Run &self test"), Keys.None, RunSelfTestFromMenu));
+            ToolStripMenuItem help = new ToolStripMenuItem(Loc.T("&Help"));
+            help.DropDownItems.Add(Item(Loc.T("&Mouse and keyboard"), Keys.F1, ShowControls));
+            help.DropDownItems.Add(Item(Loc.T("&About"), Keys.None, ShowAbout));
+            ToolStripMenuItem language = new ToolStripMenuItem(Loc.T("&Language"));
+            ToolStripMenuItem zh = Item("繁體中文", Keys.None, (s, e) => SetLanguage(true));
+            ToolStripMenuItem en = Item("English", Keys.None, (s, e) => SetLanguage(false));
+            zh.Checked = Loc.Chinese; en.Checked = !Loc.Chinese;
+            language.DropDownItems.AddRange(new ToolStripItem[] { zh, en });
+            menu.Items.AddRange(new ToolStripItem[] { file, examples, tools, help, language });
             MainMenuStrip = menu;
 
             StatusStrip status = new StatusStrip();
@@ -97,59 +105,59 @@ namespace FourBar
             // left control panel
             Panel left = new Panel { Dock = DockStyle.Left, Width = 330, AutoScroll = true, Padding = new Padding(6) };
             FlowLayoutPanel flow = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false };
-            GroupBox gLinks = new GroupBox { Text = "Link lengths", Width = 310, Height = 196 };
-            AddRow(gLinks, 0, "Ground  d", 1, 300, 1, model.D, out nudD, out tbD, v => model.D = v);
-            AddRow(gLinks, 1, "Crank  r2", 1, 300, 1, model.R2, out nudR2, out tbR2, v => model.R2 = v);
-            AddRow(gLinks, 2, "Coupler  r3", 1, 300, 1, model.R3, out nudR3, out tbR3, v => model.R3 = v);
-            AddRow(gLinks, 3, "Rocker  r4", 1, 300, 1, model.R4, out nudR4, out tbR4, v => model.R4 = v);
-            chkCrossed = new CheckBox { Text = "Crossed assembly (other branch)", Left = 10, Top = 168, Width = 280 };
+            GroupBox gLinks = new GroupBox { Text = Loc.T("Link lengths"), Width = 310, Height = 196 };
+            AddRow(gLinks, 0, Loc.T("Ground  d"), 1, 300, 1, model.D, out nudD, out tbD, v => model.D = v);
+            AddRow(gLinks, 1, Loc.T("Crank  r2"), 1, 300, 1, model.R2, out nudR2, out tbR2, v => model.R2 = v);
+            AddRow(gLinks, 2, Loc.T("Coupler  r3"), 1, 300, 1, model.R3, out nudR3, out tbR3, v => model.R3 = v);
+            AddRow(gLinks, 3, Loc.T("Rocker  r4"), 1, 300, 1, model.R4, out nudR4, out tbR4, v => model.R4 = v);
+            chkCrossed = new CheckBox { Text = Loc.T("Crossed assembly (other branch)"), Left = 10, Top = 168, Width = 290 };
             chkCrossed.CheckedChanged += (s, e) => { if (!updating) { model.Branch = chkCrossed.Checked ? -1 : 1; RefreshAll(); } };
             gLinks.Controls.Add(chkCrossed);
 
-            GroupBox gPoint = new GroupBox { Text = "Coupler point P", Width = 310, Height = 104 };
-            AddRow(gPoint, 0, "Distance from A", 0, 300, 1, model.P, out nudP, out tbP, v => model.P = v);
-            AddRow(gPoint, 1, "Angle from AB (deg)", -180, 180, 1, model.Delta * 180 / Math.PI, out nudDelta, out tbDelta, v => model.Delta = v * Math.PI / 180);
+            GroupBox gPoint = new GroupBox { Text = Loc.T("Coupler point P"), Width = 310, Height = 104 };
+            AddRow(gPoint, 0, Loc.T("Distance from A"), 0, 300, 1, model.P, out nudP, out tbP, v => model.P = v);
+            AddRow(gPoint, 1, Loc.T("Angle from AB (deg)"), -180, 180, 1, model.Delta * 180 / Math.PI, out nudDelta, out tbDelta, v => model.Delta = v * Math.PI / 180);
 
-            GroupBox gAnim = new GroupBox { Text = "Motion", Width = 310, Height = 150 };
-            btnPlay = new Button { Text = "Pause", Left = 10, Top = 22, Width = 80 };
+            GroupBox gAnim = new GroupBox { Text = Loc.T("Motion"), Width = 310, Height = 150 };
+            btnPlay = new Button { Text = timer != null && !timer.Enabled ? Loc.T("Play") : Loc.T("Pause"), Left = 10, Top = 22, Width = 80 };
             btnPlay.Click += (s, e) => TogglePlay();
             tbSpeed = new TrackBar { Left = 100, Top = 18, Width = 200, AutoSize = false, Height = 32, Minimum = 5, Maximum = 240, Value = 60, TickFrequency = 30 };
-            Label lblSpeed = new Label { Text = "Speed (deg/s)", Left = 100, Top = 52, Width = 200 };
-            Label lblA = new Label { Text = "Input angle (deg)", Left = 10, Top = 80, Width = 110 };
+            Label lblSpeed = new Label { Text = Loc.T("Speed (deg/s)"), Left = 100, Top = 52, Width = 200 };
+            Label lblA = new Label { Text = Loc.T("Input angle (deg)"), Left = 10, Top = 80, Width = 110 };
             nudAngle = new NumericUpDown { Left = 120, Top = 78, Width = 70, Minimum = 0, Maximum = 360, DecimalPlaces = 1 };
-            tbAngle = new TrackBar { Left = 6, Top = 104, Width = 296, Minimum = 0, Maximum = 3600, TickFrequency = 600 };
+            tbAngle = new TrackBar { Left = 6, Top = 104, Width = 296, AutoSize = false, Height = 40, Minimum = 0, Maximum = 3600, TickFrequency = 600 };
             nudAngle.ValueChanged += (s, e) => { if (!updating) SetAngle((double)nudAngle.Value * Math.PI / 180); };
             NumberBox.Keep(nudAngle);
             tbAngle.Scroll += (s, e) => { if (!updating) SetAngle(tbAngle.Value / 10.0 * Math.PI / 180); };
             gAnim.Controls.AddRange(new Control[] { btnPlay, tbSpeed, lblSpeed, lblA, nudAngle, tbAngle });
 
-            GroupBox gView = new GroupBox { Text = "View", Width = 310, Height = 52 };
-            chkTrace = new CheckBox { Text = "Coupler curve", Left = 10, Top = 20, Width = 110, Checked = true };
-            chkGrid = new CheckBox { Text = "Grid", Left = 128, Top = 20, Width = 60, Checked = true };
-            chkTarget = new CheckBox { Text = "Target path", Left = 194, Top = 20, Width = 108, Checked = true, Enabled = false };
+            GroupBox gView = new GroupBox { Text = Loc.T("View"), Width = 310, Height = 52 };
+            chkTrace = new CheckBox { Text = Loc.T("Coupler curve"), Left = 10, Top = 20, Width = 110, Checked = true };
+            chkGrid = new CheckBox { Text = Loc.T("Grid"), Left = 128, Top = 20, Width = 60, Checked = true };
+            chkTarget = new CheckBox { Text = Loc.T("Target path"), Left = 194, Top = 20, Width = 108, Checked = true, Enabled = target != null };
             chkTrace.CheckedChanged += (s, e) => { canvas.View.ShowTrace = chkTrace.Checked; canvas.Invalidate(); };
             chkGrid.CheckedChanged += (s, e) => { canvas.View.ShowGrid = chkGrid.Checked; canvas.Invalidate(); };
             chkTarget.CheckedChanged += (s, e) => { canvas.View.Target = chkTarget.Checked ? target : null; canvas.Rebuild(); };
             gView.Controls.AddRange(new Control[] { chkTrace, chkGrid, chkTarget });
 
-            GroupBox gInfo = new GroupBox { Text = "Analysis", Width = 310, Height = 170 };
-            info = new Label { Dock = DockStyle.Fill, Font = new Font("Consolas", 9), Padding = new Padding(4) };
+            GroupBox gInfo = new GroupBox { Text = Loc.T("Analysis"), Width = 310, Height = 170 };
+            info = new Label { Dock = DockStyle.Fill, Font = Loc.Mono(9), Padding = new Padding(4) };
             gInfo.Controls.Add(info);
 
             flow.Controls.AddRange(new Control[] { gLinks, gPoint, gAnim, gView, gInfo });
             left.Controls.Add(flow);
 
             // right side: canvas on top, chart tabs below
-            SplitContainer split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
+            split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
             canvas = new CanvasPanel { Dock = DockStyle.Fill };
             canvas.AngleDragged += a => SetAngle(a);
             canvas.ModelDragged += () => { SyncModelControls(); RefreshAnalysis(); };
             canvas.StepKey += degrees => { Pause(); StepAngle(degrees); };
             canvas.PlayKey += TogglePlay;
             TabControl tabs = new TabControl { Dock = DockStyle.Fill };
-            AddChartTab(tabs, "Angles", ChartSpec.OutputAngle, ChartSpec.Transmission);
-            AddChartTab(tabs, "Velocity and acceleration", ChartSpec.VelocityRatio, ChartSpec.AccelerationRatio);
-            AddChartTab(tabs, "Coupler point", ChartSpec.PointSpeed, ChartSpec.PointAcceleration);
+            AddChartTab(tabs, Loc.T("Angles"), ChartSpec.OutputAngle, ChartSpec.Transmission);
+            AddChartTab(tabs, Loc.T("Velocity and acceleration"), ChartSpec.VelocityRatio, ChartSpec.AccelerationRatio);
+            AddChartTab(tabs, Loc.T("Coupler point"), ChartSpec.PointSpeed, ChartSpec.PointAcceleration);
             split.Panel1.Controls.Add(canvas);
             split.Panel2.Controls.Add(tabs);
 
@@ -157,7 +165,48 @@ namespace FourBar
             Controls.Add(left);
             Controls.Add(status);
             Controls.Add(menu);
-            Shown += (s, e) => { split.SplitterDistance = (int)(split.Height * 0.62); canvas.Rebuild(); canvas.Focus(); };
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            FitSplit();
+            canvas.Rebuild();
+            canvas.Focus();
+        }
+
+        void FitSplit() { split.SplitterDistance = Math.Max(split.Panel1MinSize, (int)(split.Height * 0.62)); }
+
+        /// <summary>Switch the interface language: the whole window is built again in the new language around the same design.</summary>
+        internal Linkage Design { get { return model; } }
+        internal string DesignName { get { return designName; } }
+
+        internal void SetLanguage(bool chinese)
+        {
+            if (Loc.Chinese == chinese) return;
+            bool trace = chkTrace.Checked, grid = chkGrid.Checked, targetOn = chkTarget.Checked;
+            int speed = tbSpeed.Value;
+            bool playing = timer.Enabled;
+            Loc.Set(chinese);
+            SuspendLayout();
+            foreach (Control c in Controls.Cast<Control>().ToList()) { Controls.Remove(c); c.Dispose(); }
+            plots.Clear();
+            Font = Loc.Ui();
+            Text = Loc.T("FourBar - four-bar linkage analysis and synthesis");
+            BuildUi();
+            canvas.Model = model;
+            canvas.Theta2 = theta2;
+            foreach (PlotPanel p in plots) p.Model = model;
+            chkTrace.Checked = trace; chkGrid.Checked = grid; chkTarget.Checked = targetOn;
+            tbSpeed.Value = speed;
+            if (designKey != null) designName = Loc.T(designKey);
+            ResumeLayout(true);
+            if (IsHandleCreated) FitSplit();
+            SyncModelControls();
+            canvas.View.Target = chkTarget.Checked ? target : null;
+            RefreshAll();
+            if (!playing) { timer.Enabled = false; btnPlay.Text = Loc.T("Play"); }
+            canvas.Focus();
         }
 
         void AddChartTab(TabControl tabs, string title, params ChartSpec[] charts)
@@ -181,12 +230,12 @@ namespace FourBar
                     out NumericUpDown nud, out TrackBar tb, Action<double> setter)
         {
             int top = 20 + row * 36;
-            Label lbl = new Label { Text = label, Left = 10, Top = top + 4, Width = 110 };
+            Label lbl = new Label { Text = label, Left = 10, Top = top + 4, Width = 126 };
             // the number box accepts the whole legal range; the slider covers the usual part and grows when needed
             decimal hardMax = min < 0 ? (decimal)max : (decimal)Linkage.MaxLength;
             decimal hardMin = min > 0 ? (decimal)Linkage.MinLength : (decimal)min;
-            NumericUpDown n = new NumericUpDown { Left = 122, Top = top, Width = 66, DecimalPlaces = decimals, Minimum = hardMin, Maximum = hardMax, Value = (decimal)value, Increment = 1 };
-            TrackBar t = new TrackBar { Left = 192, Top = top - 2, Width = 112, Minimum = (int)min, Maximum = (int)max, Value = (int)Math.Round(value), TickStyle = TickStyle.None };
+            NumericUpDown n = new NumericUpDown { Left = 138, Top = top, Width = 62, DecimalPlaces = decimals, Minimum = hardMin, Maximum = hardMax, Value = (decimal)value, Increment = 1 };
+            TrackBar t = new TrackBar { Left = 204, Top = top - 2, Width = 100, AutoSize = false, Height = 32, Minimum = (int)min, Maximum = (int)max, Value = (int)Math.Round(value), TickStyle = TickStyle.None };
             n.ValueChanged += (s, e) =>
             {
                 if (updating) return;
@@ -241,10 +290,12 @@ namespace FourBar
             updating = false;
         }
 
-        public void LoadModel(Linkage m, string name, PointF[] path = null)
+        /// <param name="key">English key of a name the program made up (translated again when the language changes); null for a name the user chose.</param>
+        public void LoadModel(Linkage m, string name, PointF[] path = null, string key = null)
         {
             model = m;
             designName = name;
+            designKey = key;
             target = path;
             canvas.Model = model;
             foreach (PlotPanel p in plots) p.Model = model;
@@ -298,8 +349,8 @@ namespace FourBar
         {
             Pose p = model.Solve(theta2);
             stAngle.Text = p.Valid
-                ? string.Format("theta2 {0:F1}  theta3 {1:F1}  theta4 {2:F1}  mu {3:F1}  w4/w2 {4:F2}", theta2 * 180 / Math.PI, Deg(p.Theta3), Deg(p.Theta4), p.TransmissionDeg, p.Omega4)
-                : "theta2 " + (theta2 * 180 / Math.PI).ToString("F1") + "  (cannot assemble)";
+                ? Loc.F("theta2 {0:F1}  theta3 {1:F1}  theta4 {2:F1}  mu {3:F1}  w4/w2 {4:F2}", theta2 * 180 / Math.PI, Deg(p.Theta3), Deg(p.Theta4), p.TransmissionDeg, p.Omega4)
+                : Loc.F("theta2 {0}  (cannot assemble)", (theta2 * 180 / Math.PI).ToString("F1"));
         }
 
         static double Deg(double r) { return r * 180 / Math.PI; }
@@ -308,7 +359,7 @@ namespace FourBar
         void TogglePlay()
         {
             timer.Enabled = !timer.Enabled;
-            btnPlay.Text = timer.Enabled ? "Pause" : "Play";
+            btnPlay.Text = timer.Enabled ? Loc.T("Pause") : Loc.T("Play");
         }
 
         void Pause() { if (timer.Enabled) TogglePlay(); }
@@ -332,13 +383,14 @@ namespace FourBar
         // ---------------------------------------------------------------- file commands
         void SaveDesign(object s, EventArgs e)
         {
-            using (SaveFileDialog dlg = new SaveFileDialog { Filter = "FourBar design (*.fbar)|*.fbar", DefaultExt = "fbar", FileName = currentFile ?? "design.fbar" })
+            using (SaveFileDialog dlg = new SaveFileDialog { Filter = Loc.T("FourBar design (*.fbar)|*.fbar"), DefaultExt = "fbar", FileName = currentFile ?? "design.fbar" })
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
-                if (TryFile("Save", () => DesignStore.Save(dlg.FileName, model)))
+                if (TryFile(Loc.T("Save"), () => DesignStore.Save(dlg.FileName, model)))
                 {
                     currentFile = dlg.FileName;
                     designName = Path.GetFileNameWithoutExtension(dlg.FileName);
+                    designKey = null;
                     RefreshAnalysis();
                 }
             }
@@ -346,10 +398,10 @@ namespace FourBar
 
         void OpenDesign(object s, EventArgs e)
         {
-            using (OpenFileDialog dlg = new OpenFileDialog { Filter = "FourBar design (*.fbar)|*.fbar" })
+            using (OpenFileDialog dlg = new OpenFileDialog { Filter = Loc.T("FourBar design (*.fbar)|*.fbar") })
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
-                TryFile("Open", () =>
+                TryFile(Loc.T("Open"), () =>
                 {
                     LoadModel(DesignStore.Load(dlg.FileName), Path.GetFileNameWithoutExtension(dlg.FileName));
                     currentFile = dlg.FileName;
@@ -370,7 +422,7 @@ namespace FourBar
 
         void OpenLibrary(object s, EventArgs e)
         {
-            TryFile("Design library", () =>
+            TryFile(Loc.T("Design library"), () =>
             {
                 using (LibraryForm f = new LibraryForm(DesignStore.DefaultLibraryFolder, model))
                     if (f.ShowDialog(this) == DialogResult.OK) { LoadModel(f.Chosen, f.ChosenName); currentFile = null; }
@@ -379,10 +431,10 @@ namespace FourBar
 
         void CompareWithFile(object s, EventArgs e)
         {
-            using (OpenFileDialog dlg = new OpenFileDialog { Filter = "FourBar design (*.fbar)|*.fbar", Title = "Compare the current design with..." })
+            using (OpenFileDialog dlg = new OpenFileDialog { Filter = Loc.T("FourBar design (*.fbar)|*.fbar"), Title = Loc.T("Compare the current design with...") })
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
-                TryFile("Compare", () =>
+                TryFile(Loc.T("Compare"), () =>
                 {
                     Linkage other = DesignStore.Load(dlg.FileName);
                     using (CompareForm f = new CompareForm(model.Clone(), designName, other, Path.GetFileNameWithoutExtension(dlg.FileName))) f.ShowDialog(this);
@@ -409,7 +461,7 @@ namespace FourBar
             using (SaveFileDialog dlg = new SaveFileDialog { Filter = "CSV (*.csv)|*.csv", DefaultExt = "csv", FileName = "fourbar_sweep.csv" })
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
-                TryFile("Export CSV", () => File.WriteAllText(dlg.FileName, CsvText(model), new UTF8Encoding(false)));
+                TryFile(Loc.T("Export CSV"), () => File.WriteAllText(dlg.FileName, CsvText(model), new UTF8Encoding(false)));
             }
         }
 
@@ -418,7 +470,7 @@ namespace FourBar
             using (SaveFileDialog dlg = new SaveFileDialog { Filter = "PNG (*.png)|*.png", DefaultExt = "png", FileName = "fourbar.png" })
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
-                TryFile("Export PNG", () =>
+                TryFile(Loc.T("Export PNG"), () =>
                 {
                     using (Bitmap bmp = new Bitmap(canvas.Width, canvas.Height))
                     {
@@ -465,7 +517,7 @@ namespace FourBar
             try { action(); }
             catch (Exception ex) when (ex is InvalidPrinterException || ex is System.ComponentModel.Win32Exception)
             {
-                MessageBox.Show(this, "Printing is not possible: " + ex.Message, "Print", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, Loc.F("Printing is not possible: {0}", ex.Message), Loc.T("Print"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             if (wasPlaying && !timer.Enabled) TogglePlay();
         }
@@ -477,7 +529,7 @@ namespace FourBar
             {
                 if (f.ShowDialog(this) == DialogResult.OK && f.Result != null)
                 {
-                    LoadModel(f.Result.Clone(), "Path synthesis result", f.Target);
+                    LoadModel(f.Result.Clone(), Loc.T("Path synthesis result"), f.Target, "Path synthesis result");
                     currentFile = null;
                 }
             }
@@ -489,7 +541,7 @@ namespace FourBar
             {
                 if (f.ShowDialog(this) == DialogResult.OK && f.Result != null)
                 {
-                    LoadModel(f.Result.Clone(), "Function synthesis result");
+                    LoadModel(f.Result.Clone(), Loc.T("Function synthesis result"), null, "Function synthesis result");
                     currentFile = null;
                 }
             }
@@ -509,13 +561,13 @@ namespace FourBar
             Cursor = Cursors.WaitCursor;
             int code = SelfTest.Run(path);
             Cursor = Cursors.Default;
-            MessageBox.Show(this, File.ReadAllText(path), code == 0 ? "Self test: all passed" : "Self test: FAILED");
+            MessageBox.Show(this, File.ReadAllText(path), code == 0 ? Loc.T("Self test: all passed") : Loc.T("Self test: FAILED"));
         }
 
         void ShowControls(object s, EventArgs e)
         {
             MessageBox.Show(this,
-                "Left-drag on empty space or on joint A: turn the crank\r\n" +
+                Loc.T("Left-drag on empty space or on joint A: turn the crank\r\n" +
                 "Left-drag joint B: change coupler and rocker length\r\n" +
                 "Left-drag point P: move the coupler point\r\n" +
                 "Left-drag pivot O4: change the ground link\r\n" +
@@ -524,19 +576,19 @@ namespace FourBar
                 "Space: play / pause\r\n" +
                 "Ctrl+J: gate challenge (drag the joints so the curve passes every gate)\r\n" +
                 "Click on a chart: move the crank to that angle\r\n" +
-                "(Keys work after clicking the drawing.)",
-                "Mouse and keyboard", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                "(Keys work after clicking the drawing.)"),
+                Loc.T("Mouse and keyboard"), MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         void ShowAbout(object s, EventArgs e)
         {
             MessageBox.Show(this,
-                "FourBar - planar four-bar linkage analysis and synthesis\r\n" +
+                Loc.T("FourBar - planar four-bar linkage analysis and synthesis\r\n" +
                 "Windows Program Design final project\r\n\r\n" +
                 "Position: closed-form branch + Newton-Raphson\r\nVelocity and acceleration: Jacobian solve\r\n" +
                 "Function synthesis: Freudenstein, 3 precision points\r\nPath synthesis: differential evolution + Nelder-Mead\r\n" +
-                "Gate challenge: puzzles generated from a hidden linkage",
-                "About", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                "Gate challenge: puzzles generated from a hidden linkage"),
+                Loc.T("About"), MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }
 }

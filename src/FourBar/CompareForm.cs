@@ -14,7 +14,8 @@ namespace FourBar
 
         public CompareForm(Linkage a, string nameA, Linkage b, string nameB)
         {
-            Text = "Compare: " + nameA + "  vs  " + nameB;
+            Font = Loc.Ui();
+            Text = Loc.F("Compare: {0}  vs  {1}", nameA, nameB);
             ClientSize = new Size(1000, 720);
             MinimumSize = new Size(800, 600);
             StartPosition = FormStartPosition.CenterParent;
@@ -27,27 +28,27 @@ namespace FourBar
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 214));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 62));
 
-            layout.Controls.Add(Heading(nameA + "  (solid curves)"), 0, 0);
-            layout.Controls.Add(Heading(nameB + "  (dashed curves)"), 1, 0);
+            layout.Controls.Add(Heading(Loc.F("{0}  (solid curves)", nameA)), 0, 0);
+            layout.Controls.Add(Heading(Loc.F("{0}  (dashed curves)", nameB)), 1, 0);
             left = new PreviewPanel { Dock = DockStyle.Fill };
             right = new PreviewPanel { Dock = DockStyle.Fill };
             layout.Controls.Add(left, 0, 1);
             layout.Controls.Add(right, 1, 1);
 
             ListView table = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, GridLines = true };
-            table.Columns.Add("Quantity", 280);
+            table.Columns.Add(Loc.T("Quantity"), 280);
             table.Columns.Add(nameA, 340);
             table.Columns.Add(nameB, 340);
             Summary sa = Analysis.Analyze(a, 720), sb = Analysis.Analyze(b, 720);
             Action<string, string, string> row = (q, x, y) => table.Items.Add(new ListViewItem(new[] { q, x, y }));
-            row("Type", Analysis.TypeText(sa), Analysis.TypeText(sb));
-            row("Ground / crank / coupler / rocker", Lengths(a), Lengths(b));
-            row("Assembles over", sa.ValidFraction.ToString("P0"), sb.ValidFraction.ToString("P0"));
-            row("Rocker swing (deg)", Number(sa, sa.OutMaxDeg - sa.OutMinDeg, "F1"), Number(sb, sb.OutMaxDeg - sb.OutMinDeg, "F1"));
-            row("Min transmission angle (deg)", Number(sa, sa.MinTrans, "F1"), Number(sb, sb.MinTrans, "F1"));
-            row("Max |omega4 / omega2|", Number(sa, sa.MaxVelRatio, "F2"), Number(sb, sb.MaxVelRatio, "F2"));
-            row("Max |alpha4 / omega2^2|", Number(sa, sa.MaxAccRatio, "F2"), Number(sb, sb.MaxAccRatio, "F2"));
-            row("Dead points", sa.DeadPointsDeg.Count.ToString(), sb.DeadPointsDeg.Count.ToString());
+            row(Loc.T("Type"), Analysis.TypeText(sa), Analysis.TypeText(sb));
+            row(Loc.T("Ground / crank / coupler / rocker"), Lengths(a), Lengths(b));
+            row(Loc.T("Assembles over"), sa.ValidFraction.ToString("P0"), sb.ValidFraction.ToString("P0"));
+            row(Loc.T("Rocker swing (deg)"), Number(sa, sa.OutMaxDeg - sa.OutMinDeg, "F1"), Number(sb, sb.OutMaxDeg - sb.OutMinDeg, "F1"));
+            row(Loc.T("Min transmission angle (deg)"), Number(sa, sa.MinTrans, "F1"), Number(sb, sb.MinTrans, "F1"));
+            row(Loc.T("Max |omega4 / omega2|"), Number(sa, sa.MaxVelRatio, "F2"), Number(sb, sb.MaxVelRatio, "F2"));
+            row(Loc.T("Max |alpha4 / omega2^2|"), Number(sa, sa.MaxAccRatio, "F2"), Number(sb, sb.MaxAccRatio, "F2"));
+            row(Loc.T("Dead points"), sa.DeadPointsDeg.Count.ToString(), sb.DeadPointsDeg.Count.ToString());
             layout.Controls.Add(table, 0, 2);
             layout.SetColumnSpan(table, 2);
 
@@ -76,7 +77,7 @@ namespace FourBar
 
         static Label Heading(string text)
         {
-            return new Label { Text = text, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 10, FontStyle.Bold) };
+            return new Label { Text = text, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = Loc.Ui(10, FontStyle.Bold) };
         }
 
         static string Lengths(Linkage m) { return string.Format("{0:F1} / {1:F1} / {2:F1} / {3:F1}", m.D, m.R2, m.R3, m.R4); }

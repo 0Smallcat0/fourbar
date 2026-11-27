@@ -36,7 +36,7 @@ namespace FourBar
 
             Dictionary<string, Linkage> examples = new Dictionary<string, Linkage>(DesignStore.Examples());
             List<string> names = new List<string>(examples.Keys);
-            using (CompareForm f = new CompareForm(sample, "Crank-rocker (default)", examples[names[1]], names[1]))
+            using (CompareForm f = new CompareForm(sample, Loc.T("Crank-rocker (default)"), examples[names[1]], names[1]))
                 Save(f, folder, "compare.png");
 
             // A4 picture, 150 pixels per inch; the page is laid out in hundredths of an inch like on a printer
@@ -49,7 +49,7 @@ namespace FourBar
                     g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
                     g.PageUnit = GraphicsUnit.Display;
                     g.ScaleTransform(1.5f, 1.5f);
-                    ReportPrinter.DrawPage(g, new RectangleF(60, 60, 707, 1049), new ReportData { Model = sample, Name = "Crank-rocker (default)", Theta2 = 0.9 });
+                    ReportPrinter.DrawPage(g, new RectangleF(60, 60, 707, 1049), new ReportData { Model = sample, Name = Loc.T("Crank-rocker (default)"), Theta2 = 0.9 });
                 }
                 page.Save(Path.Combine(folder, "report.png"), ImageFormat.Png);
             }

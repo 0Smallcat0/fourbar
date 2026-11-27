@@ -45,7 +45,7 @@ namespace FourBar
                 string[] kv = line.Split('=');
                 double v;
                 if (kv.Length != 2 || !double.TryParse(kv[1], NumberStyles.Float, CultureInfo.InvariantCulture, out v) || double.IsNaN(v) || double.IsInfinity(v))
-                    throw new FormatException("Line " + number + " is not \"name=number\": " + line);
+                    throw new FormatException(Loc.F("Line {0} is not \"name=number\": {1}", number, line));
                 string key = kv[0].Trim();
                 switch (key)
                 {
@@ -64,11 +64,11 @@ namespace FourBar
                 seen.Add(key);
             }
             foreach (string key in new[] { "d", "r2", "r3", "r4" })
-                if (!seen.Contains(key)) throw new FormatException("The file has no value for " + key + ".");
+                if (!seen.Contains(key)) throw new FormatException(Loc.F("The file has no value for {0}.", key));
             foreach (double length in new[] { m.D, m.R2, m.R3, m.R4 })
                 if (length < Linkage.MinLength || length > Linkage.MaxLength)
-                    throw new FormatException("Link lengths must be between " + Linkage.MinLength + " and " + Linkage.MaxLength + ".");
-            if (m.P < 0 || m.P > Linkage.MaxLength) throw new FormatException("The coupler point distance p is out of range.");
+                    throw new FormatException(Loc.F("Link lengths must be between {0} and {1}.", Linkage.MinLength, Linkage.MaxLength));
+            if (m.P < 0 || m.P > Linkage.MaxLength) throw new FormatException(Loc.T("The coupler point distance p is out of range."));
             return m;
         }
 
@@ -89,14 +89,14 @@ namespace FourBar
         /// <summary>Null when the name can be used as a file name, otherwise the reason.</summary>
         public static string CheckName(string name)
         {
-            if (string.IsNullOrWhiteSpace(name)) return "Please type a name.";
-            if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return "The name contains a character that file names cannot have.";
-            if (name.Length > 80) return "The name is too long (80 characters at most).";
+            if (string.IsNullOrWhiteSpace(name)) return Loc.T("Please type a name.");
+            if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return Loc.T("The name contains a character that file names cannot have.");
+            if (name.Length > 80) return Loc.T("The name is too long (80 characters at most).");
             return null;
         }
 
         /// <summary>Classic mechanisms written into a new library so that it is never empty.</summary>
-        public static IDictionary<string, Linkage> Examples()
+        public static IDictionary<string, Linkage> ExampleKeys()
         {
             return new Dictionary<string, Linkage>
             {
@@ -107,6 +107,14 @@ namespace FourBar
                 { "Triple rocker (dead points)", new Linkage { D = 100, R2 = 75, R3 = 90, R4 = 70, P = 60, Delta = 0.35 } },
                 { "Parallelogram (change point)", new Linkage { D = 100, R2 = 50, R3 = 100, R4 = 50, P = 50, Delta = 0.9 } }
             };
+        }
+
+        /// <summary>The same designs under their names in the current interface language.</summary>
+        public static IDictionary<string, Linkage> Examples()
+        {
+            Dictionary<string, Linkage> named = new Dictionary<string, Linkage>();
+            foreach (KeyValuePair<string, Linkage> e in ExampleKeys()) named[Loc.T(e.Key)] = e.Value;
+            return named;
         }
 
         /// <summary>Create the folder and the example designs the first time the library is opened.</summary>

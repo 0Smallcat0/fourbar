@@ -22,7 +22,8 @@ namespace FourBar
 
         public ChallengeForm(int puzzleNumber)
         {
-            Text = "Gate challenge - make the coupler point pass every gate";
+            Font = Loc.Ui();
+            Text = Loc.T("Gate challenge - make the coupler point pass every gate");
             ClientSize = new Size(1040, 660);
             MinimumSize = new Size(860, 560);
             StartPosition = FormStartPosition.CenterParent;
@@ -34,17 +35,17 @@ namespace FourBar
             canvas.PlayKey += TogglePlay;
 
             Panel side = new Panel { Dock = DockStyle.Right, Width = 290, Padding = new Padding(8) };
-            side.Controls.Add(new Label { Text = "Puzzle number", Left = 14, Top = 16, Width = 100 });
+            side.Controls.Add(new Label { Text = Loc.T("Puzzle number"), Left = 14, Top = 16, Width = 100 });
             number = new NumericUpDown { Left = 120, Top = 12, Width = 80, Minimum = 1, Maximum = 9999, Value = Math.Max(1, Math.Min(9999, puzzleNumber)) };
             number.ValueChanged += (s, e) => NewPuzzle((int)number.Value);
             NumberBox.Keep(number);
-            Button next = new Button { Text = "Next", Left = 208, Top = 10, Width = 66, Height = 28 };
+            Button next = new Button { Text = Loc.T("Next"), Left = 208, Top = 10, Width = 66, Height = 28 };
             next.Click += (s, e) => number.Value = number.Value >= number.Maximum ? number.Minimum : number.Value + 1;
 
-            score = new Label { Left = 14, Top = 52, Width = 262, Height = 44, Font = new Font("Segoe UI", 18, FontStyle.Bold) };
-            gates = new Label { Left = 14, Top = 100, Width = 262, Height = 108, Font = new Font("Consolas", 9) };
+            score = new Label { Left = 14, Top = 52, Width = 262, Height = 44, Font = Loc.Ui(18, FontStyle.Bold) };
+            gates = new Label { Left = 14, Top = 100, Width = 262, Height = 108, Font = Loc.Mono(9) };
 
-            side.Controls.Add(new Label { Text = "Crank r2", Left = 14, Top = 220, Width = 100 });
+            side.Controls.Add(new Label { Text = Loc.T("Crank r2"), Left = 14, Top = 220, Width = 100 });
             crank = new NumericUpDown { Left = 120, Top = 216, Width = 80, Minimum = 5, Maximum = 150, DecimalPlaces = 0, Value = 35 };
             crank.ValueChanged += (s, e) => { if (updating) return; model.R2 = (double)crank.Value; canvas.Rebuild(); Rescore(); };
             NumberBox.Keep(crank);
@@ -52,16 +53,15 @@ namespace FourBar
             help = new Label
             {
                 Left = 14, Top = 256, Width = 262, Height = 128,
-                Text = "Drag with the left mouse button:\r\n  joint B  - coupler and rocker length\r\n  point P  - the point that draws\r\n  pivot O4 - ground link\r\n" +
-                       "Set the crank length above.\r\nDrag empty space to turn the crank.\r\nWheel zooms, right-drag pans."
+                Text = Loc.T("Drag with the left mouse button:\r\n  joint B  - coupler and rocker length\r\n  point P  - the point that draws\r\n  pivot O4 - ground link\r\nSet the crank length above.\r\nDrag empty space to turn the crank.\r\nWheel zooms, right-drag pans.")
             };
-            play = new Button { Text = "Pause", Left = 14, Top = 392, Width = 126, Height = 30 };
+            play = new Button { Text = Loc.T("Pause"), Left = 14, Top = 392, Width = 126, Height = 30 };
             play.Click += (s, e) => TogglePlay();
-            Button restart = new Button { Text = "Start again", Left = 148, Top = 392, Width = 126, Height = 30 };
+            Button restart = new Button { Text = Loc.T("Start again"), Left = 148, Top = 392, Width = 126, Height = 30 };
             restart.Click += (s, e) => NewPuzzle(puzzle.Number);
-            reveal = new Button { Text = "Show a solution", Left = 14, Top = 430, Width = 260, Height = 30 };
+            reveal = new Button { Text = Loc.T("Show a solution"), Left = 14, Top = 430, Width = 260, Height = 30 };
             reveal.Click += (s, e) => ToggleSolution();
-            Button close = new Button { Text = "Close", Left = 14, Top = 468, Width = 260, Height = 30, DialogResult = DialogResult.Cancel };
+            Button close = new Button { Text = Loc.T("Close"), Left = 14, Top = 468, Width = 260, Height = 30, DialogResult = DialogResult.Cancel };
             CancelButton = close;
             side.Controls.AddRange(new Control[] { number, next, score, gates, crank, help, play, restart, reveal, close });
 
@@ -80,7 +80,7 @@ namespace FourBar
         {
             puzzle = Challenge.Create(n);
             own = null;
-            reveal.Text = "Show a solution";
+            reveal.Text = Loc.T("Show a solution");
             Use(Challenge.Start());
             canvas.ResetView();
         }
@@ -99,6 +99,9 @@ namespace FourBar
             Rescore();
         }
 
+        /// <summary>Show the hidden solution (used by the tests and the screenshots).</summary>
+        public void ShowSolution() { if (own == null) ToggleSolution(); }
+
         void ToggleSolution()
         {
             if (own == null)
@@ -106,14 +109,14 @@ namespace FourBar
                 Linkage mine = model;
                 Use(puzzle.Solution.Clone());
                 own = mine;
-                reveal.Text = "Back to my design";
+                reveal.Text = Loc.T("Back to my design");
             }
             else
             {
                 Linkage mine = own;
                 own = null;
                 Use(mine);
-                reveal.Text = "Show a solution";
+                reveal.Text = Loc.T("Show a solution");
             }
             Rescore();
         }
@@ -123,12 +126,12 @@ namespace FourBar
             ChallengeScore s = puzzle.Score(model);
             canvas.View.GateHit = s.Hit;
             bool solved = s.Passed == puzzle.Gates.Length;
-            score.Text = own != null ? "Solution" : (solved ? "Solved!  100" : "Score  " + s.Points);
+            score.Text = own != null ? Loc.T("Solution") : (solved ? Loc.T("Solved!  100") : Loc.F("Score  {0}", s.Points));
             score.ForeColor = solved ? Color.SeaGreen : Color.Black;
             StringBuilder text = new StringBuilder();
             for (int i = 0; i < s.Hit.Length; i++)
-                text.AppendFormat("gate {0}  {1}\r\n", i + 1,
-                    s.Hit[i] ? "passed" : (s.Distance[i] > 1e6 ? "no motion" : "off by " + (s.Distance[i] - Challenge.Tolerance).ToString("F1")));
+                text.AppendFormat(Loc.T("gate {0}  {1}") + "\r\n", i + 1,
+                    s.Hit[i] ? Loc.T("passed") : (s.Distance[i] > 1e6 ? Loc.T("no motion") : Loc.F("off by {0}", (s.Distance[i] - Challenge.Tolerance).ToString("F1"))));
             gates.Text = text.ToString();
             if (!model.Solve(angle).Valid) FindValidAngle();
             ShowAngle();
@@ -159,7 +162,7 @@ namespace FourBar
         void TogglePlay()
         {
             timer.Enabled = !timer.Enabled;
-            play.Text = timer.Enabled ? "Pause" : "Play";
+            play.Text = timer.Enabled ? Loc.T("Pause") : Loc.T("Play");
         }
 
         void Pause() { if (timer.Enabled) TogglePlay(); }

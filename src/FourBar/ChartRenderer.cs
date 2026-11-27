@@ -8,29 +8,30 @@ namespace FourBar
     /// <summary>One quantity plotted against the input angle.</summary>
     public class ChartSpec
     {
-        public string Title;
+        public string Key;                // English title, translated by Loc when drawn
+        public string Title { get { return Loc.T(Key); } }
         public Func<Pose, double> Value;
         public double? Min, Max;          // fixed range; null = fit the data
         public double? Warn;              // dashed red reference line
         public Color Color;
 
         public static readonly ChartSpec OutputAngle = new ChartSpec
-        { Title = "Output angle theta4 (deg)", Value = p => p.Theta4 * 180 / Math.PI, Color = Color.DarkOrange };
+        { Key = "Output angle theta4 (deg)", Value = p => p.Theta4 * 180 / Math.PI, Color = Color.DarkOrange };
 
         public static readonly ChartSpec Transmission = new ChartSpec
-        { Title = "Effective transmission angle (deg)", Value = p => Math.Min(p.TransmissionDeg, 180 - p.TransmissionDeg), Min = 0, Max = 90, Warn = 40, Color = Color.SeaGreen };
+        { Key = "Effective transmission angle (deg)", Value = p => Math.Min(p.TransmissionDeg, 180 - p.TransmissionDeg), Min = 0, Max = 90, Warn = 40, Color = Color.SeaGreen };
 
         public static readonly ChartSpec VelocityRatio = new ChartSpec
-        { Title = "Output velocity ratio  omega4 / omega2", Value = p => p.Omega4, Color = Color.RoyalBlue };
+        { Key = "Output velocity ratio  omega4 / omega2", Value = p => p.Omega4, Color = Color.RoyalBlue };
 
         public static readonly ChartSpec AccelerationRatio = new ChartSpec
-        { Title = "Output acceleration  alpha4 / omega2^2  (constant input speed)", Value = p => p.Alpha4, Color = Color.MediumVioletRed };
+        { Key = "Output acceleration  alpha4 / omega2^2  (omega2 constant)", Value = p => p.Alpha4, Color = Color.MediumVioletRed };
 
         public static readonly ChartSpec PointSpeed = new ChartSpec
-        { Title = "Speed of coupler point P per rad/s of input", Value = p => Math.Sqrt(p.VPx * p.VPx + p.VPy * p.VPy), Color = Color.DarkMagenta };
+        { Key = "Speed of coupler point P per rad/s of input", Value = p => Math.Sqrt(p.VPx * p.VPx + p.VPy * p.VPy), Color = Color.DarkMagenta };
 
         public static readonly ChartSpec PointAcceleration = new ChartSpec
-        { Title = "Acceleration of P per (rad/s)^2 of input", Value = p => Math.Sqrt(p.APx * p.APx + p.APy * p.APy), Color = Color.Sienna };
+        { Key = "Acceleration of P per (rad/s)^2 of input", Value = p => Math.Sqrt(p.APx * p.APx + p.APy * p.APy), Color = Color.Sienna };
     }
 
     /// <summary>Draws line charts over one crank revolution. Used on screen, in the comparison window and in print.</summary>

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -144,7 +144,7 @@ namespace FourBar
             if (Gates != null) DrawGates(g);
 
             Pose s = Model.Solve(theta2);
-            using (Font f = new Font("Segoe UI", 9))
+            using (Font f = Loc.Ui(9))
             {
                 if (!s.Valid)
                 {
@@ -156,8 +156,8 @@ namespace FourBar
                         g.DrawString("O2", f, Brushes.Black, o2.X - 9, o2.Y + 24 * LineScale);
                         g.DrawString("O4", f, Brushes.Black, o4.X - 9, o4.Y + 24 * LineScale);
                     }
-                    g.DrawString(AssemblesAnywhere() ? "Cannot assemble at this input angle (dead point reached)"
-                                                     : "These lengths cannot be assembled at any crank angle: change a link or drag O4 closer",
+                    g.DrawString(AssemblesAnywhere() ? Loc.T("Cannot assemble at this input angle (dead point reached)")
+                                                     : Loc.T("These lengths cannot be assembled at any crank angle: change a link or drag O4 closer"),
                         f, Brushes.Firebrick, Area.X + 8, Area.Y + 8);
                 }
                 else
@@ -179,8 +179,8 @@ namespace FourBar
                         g.DrawString("A", f, Brushes.Black, a.X + 6, a.Y - 18);
                         g.DrawString("B", f, Brushes.Black, b.X + 6, b.Y - 18);
                         g.DrawString("P", f, Brushes.Magenta, p.X + 6, p.Y + 4);
-                        g.DrawString(string.Format("theta2 = {0:F1} deg   mu = {1:F1} deg", theta2 * 180 / Math.PI, s.TransmissionDeg), f, Brushes.Black, Area.X + 8, Area.Y + 8);
-                        if (eff < 30) g.DrawString("Transmission angle too small (near dead point)", f, Brushes.Red, Area.X + 8, Area.Y + 26);
+                        g.DrawString(Loc.F("theta2 = {0:F1} deg   mu = {1:F1} deg", theta2 * 180 / Math.PI, s.TransmissionDeg), f, Brushes.Black, Area.X + 8, Area.Y + 8);
+                        if (eff < 30) g.DrawString(Loc.T("Transmission angle too small (near dead point)"), f, Brushes.Red, Area.X + 8, Area.Y + 26);
                     }
                 }
             }
@@ -190,7 +190,7 @@ namespace FourBar
         void DrawGates(Graphics g)
         {
             float r = (float)(GateRadius * Scale());
-            using (Font f = new Font("Segoe UI", 9, FontStyle.Bold))
+            using (Font f = Loc.Ui(9, FontStyle.Bold))
             using (StringFormat centre = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             {
                 for (int i = 0; i < Gates.Length; i++)

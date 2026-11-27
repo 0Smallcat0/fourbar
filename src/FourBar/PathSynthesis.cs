@@ -213,9 +213,9 @@ namespace FourBar
         /// <returns>The best design, or null if cancelled before anything usable was found.</returns>
         public static PathResult Run(PointF[] points, PathOptions options, Action<PathResult> report, CancellationToken cancel)
         {
-            if (points == null || points.Length != Samples) throw new ArgumentException("The target must have " + Samples + " points.");
+            if (points == null || points.Length != Samples) throw new ArgumentException(Loc.F("The target must have {0} points.", Samples));
             Target target = new Target(points);
-            if (target.SumSq < 1e-9) throw new ArgumentException("The target path is a single point.");
+            if (target.SumSq < 1e-9) throw new ArgumentException(Loc.T("The target path is a single point."));
 
             PathResult best = null;
             double bestCost = double.MaxValue;

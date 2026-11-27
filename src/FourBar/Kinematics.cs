@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace FourBar
@@ -229,41 +229,41 @@ namespace FourBar
         {
             List<string> t = new List<string>();
             t.Add(TypeText(s));
-            t.Add(string.Format("Assembles over {0:P0} of 360 deg", s.ValidFraction));
+            t.Add(Loc.F("Assembles over {0:P0} of 360 deg", s.ValidFraction));
             if (s.ValidFraction > 0)
             {
-                t.Add(string.Format("Rocker angle {0:F1} .. {1:F1} deg", s.OutMinDeg, s.OutMaxDeg));
-                t.Add(string.Format("Min transmission {0:F1} deg @ theta2 {1:F0}", s.MinTrans, s.MinTransAtDeg));
-                t.Add(s.MinTrans < 40 ? "WARNING: below 40 deg, poor force transmission" : "Transmission OK (>= 40 deg)");
-                t.Add(string.Format("Max |omega4/omega2|   = {0:F2}", s.MaxVelRatio));
-                t.Add(string.Format("Max |alpha4/omega2^2| = {0:F2}", s.MaxAccRatio));
+                t.Add(Loc.F("Rocker angle {0:F1} .. {1:F1} deg", s.OutMinDeg, s.OutMaxDeg));
+                t.Add(Loc.F("Min transmission {0:F1} deg @ theta2 {1:F0}", s.MinTrans, s.MinTransAtDeg));
+                t.Add(s.MinTrans < 40 ? Loc.T("WARNING: below 40 deg, poor force transmission") : Loc.T("Transmission OK (>= 40 deg)"));
+                t.Add(Loc.F("Max |omega4/omega2|   = {0:F2}", s.MaxVelRatio));
+                t.Add(Loc.F("Max |alpha4/omega2^2| = {0:F2}", s.MaxAccRatio));
             }
             if (s.DeadPointsDeg.Count > 0)
             {
-                string d = "Dead points at theta2 =";
+                string d = "";
                 foreach (double v in s.DeadPointsDeg) d += " " + v.ToString("F1");
-                t.Add(d + " deg");
+                t.Add(Loc.F("Dead points at theta2 ={0} deg", d));
             }
-            else t.Add("No dead points in the input sweep");
+            else t.Add(Loc.T("No dead points in the input sweep"));
             return t;
         }
 
         /// <summary>The type of the analysed design; a design that cannot be assembled at any crank angle has no type.</summary>
         public static string TypeText(Summary s)
         {
-            return s.ValidFraction <= 0 ? "Cannot be assembled at any crank angle" : KindName(s.Kind);
+            return s.ValidFraction <= 0 ? Loc.T("Cannot be assembled at any crank angle") : KindName(s.Kind);
         }
 
         public static string KindName(LinkageKind k)
         {
             switch (k)
             {
-                case LinkageKind.CrankRocker: return "Crank-rocker (Grashof)";
-                case LinkageKind.DoubleCrank: return "Double-crank / drag link (Grashof)";
-                case LinkageKind.RockerCrank: return "Rocker-crank (Grashof)";
-                case LinkageKind.DoubleRocker: return "Double-rocker, coupler rotates (Grashof)";
-                case LinkageKind.Change: return "Change-point (s+l = p+q)";
-                default: return "Triple-rocker (non-Grashof)";
+                case LinkageKind.CrankRocker: return Loc.T("Crank-rocker (Grashof)");
+                case LinkageKind.DoubleCrank: return Loc.T("Double-crank / drag link (Grashof)");
+                case LinkageKind.RockerCrank: return Loc.T("Rocker-crank (Grashof)");
+                case LinkageKind.DoubleRocker: return Loc.T("Double-rocker, coupler rotates (Grashof)");
+                case LinkageKind.Change: return Loc.T("Change-point (s+l = p+q)");
+                default: return Loc.T("Triple-rocker (non-Grashof)");
             }
         }
     }
@@ -308,7 +308,7 @@ namespace FourBar
             {
                 int piv = c;
                 for (int r = c + 1; r < 3; r++) if (Math.Abs(a[r, c]) > Math.Abs(a[piv, c])) piv = r;
-                if (Math.Abs(a[piv, c]) < 1e-10) { error = "The three angle pairs are degenerate (singular system)."; return null; }
+                if (Math.Abs(a[piv, c]) < 1e-10) { error = Loc.T("The three angle pairs are degenerate (singular system)."); return null; }
                 if (piv != c) for (int k = 0; k < 4; k++) { double t = a[c, k]; a[c, k] = a[piv, k]; a[piv, k] = t; }
                 for (int r = c + 1; r < 3; r++)
                 {
@@ -323,11 +323,11 @@ namespace FourBar
                 for (int k = r + 1; k < 3; k++) s -= a[r, k] * K[k];
                 K[r] = s / a[r, r];
             }
-            if (Math.Abs(K[0]) < 1e-9 || Math.Abs(K[1]) < 1e-9) { error = "No finite link lengths (K1 or K2 is zero)."; return null; }
+            if (Math.Abs(K[0]) < 1e-9 || Math.Abs(K[1]) < 1e-9) { error = Loc.T("No finite link lengths (K1 or K2 is zero)."); return null; }
             // d = 1 scale:  K1 = d/r4, K2 = d/r2, K3 = (d^2 + r2^2 + r4^2 - r3^2) / (2 r2 r4)
             double r4 = 1 / K[0], r2 = 1 / K[1];
             double r3sq = 1 + r2 * r2 + r4 * r4 - 2 * r2 * r4 * K[2];
-            if (r4 <= 0 || r2 <= 0 || r3sq <= 0) { error = "Negative link length; try other angle pairs."; return null; }
+            if (r4 <= 0 || r2 <= 0 || r3sq <= 0) { error = Loc.T("Negative link length; try other angle pairs."); return null; }
             double r3 = Math.Sqrt(r3sq);
             return new Linkage { D = d, R2 = r2 * d, R3 = r3 * d, R4 = r4 * d, P = 0.6 * r3 * d, Delta = 0.35 };
         }
