@@ -2,23 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Text;
 
 namespace FourBar
 {
     /// <summary>
-    /// Reads and writes designs as small "key=value" text files (*.fbar) and manages the design library,
-    /// which is simply a folder of such files next to the program.
+    /// Reads and writes designs as small "key=value" text files (*.fbar), the format used to import designs into the
+    /// library and to export them again. The library itself is the SQLite database of <see cref="DesignDb"/>.
     /// </summary>
     public static class DesignStore
     {
         public const string Extension = ".fbar";
-
-        public static string DefaultLibraryFolder
-        {
-            get { return Path.Combine(AppContext.BaseDirectory, "library"); }
-        }
 
         public static string Serialize(Linkage m)
         {
@@ -65,28 +59,25 @@ namespace FourBar
             }
             foreach (string key in new[] { "d", "r2", "r3", "r4" })
                 if (!seen.Contains(key)) throw new FormatException(Loc.F("The file has no value for {0}.", key));
-            foreach (double length in new[] { m.D, m.R2, m.R3, m.R4 })
-                if (length < Linkage.MinLength || length > Linkage.MaxLength)
-                    throw new FormatException(Loc.F("Link lengths must be between {0} and {1}.", Linkage.MinLength, Linkage.MaxLength));
-            if (m.P < 0 || m.P > Linkage.MaxLength) throw new FormatException(Loc.T("The coupler point distance p is out of range."));
+            Validate(m);
             return m;
+        }
+
+        /// <summary>Throws FormatException when the numbers cannot be a design (used for files and for database rows).</summary>
+        public static void Validate(Linkage m)
+        {
+            foreach (double length in new[] { m.D, m.R2, m.R3, m.R4 })
+                if (double.IsNaN(length) || length < Linkage.MinLength || length > Linkage.MaxLength)
+                    throw new FormatException(Loc.F("Link lengths must be between {0} and {1}.", Linkage.MinLength, Linkage.MaxLength));
+            if (double.IsNaN(m.P) || m.P < 0 || m.P > Linkage.MaxLength) throw new FormatException(Loc.T("The coupler point distance p is out of range."));
         }
 
         public static void Save(string path, Linkage m) { File.WriteAllText(path, Serialize(m), new UTF8Encoding(false)); }
 
         public static Linkage Load(string path) { return Parse(File.ReadAllText(path)); }
 
-        /// <summary>Names (without extension) of the designs in a library folder, sorted.</summary>
-        public static List<string> List(string folder)
-        {
-            if (!Directory.Exists(folder)) return new List<string>();
-            return Directory.GetFiles(folder, "*" + Extension).Select(f => Path.GetFileNameWithoutExtension(f))
-                            .OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).ToList();
-        }
-
-        public static string PathOf(string folder, string name) { return Path.Combine(folder, name + Extension); }
-
-        /// <summary>Null when the name can be used as a file name, otherwise the reason.</summary>
+        /// <summary>Null when the name is acceptable for a design, otherwise the reason. Names stay usable as file names
+        /// because designs are exported to .fbar files under their name.</summary>
         public static string CheckName(string name)
         {
             if (string.IsNullOrWhiteSpace(name)) return Loc.T("Please type a name.");
@@ -95,7 +86,7 @@ namespace FourBar
             return null;
         }
 
-        /// <summary>Classic mechanisms written into a new library so that it is never empty.</summary>
+        /// <summary>Classic mechanisms put into the database the first time the program runs.</summary>
         public static IDictionary<string, Linkage> ExampleKeys()
         {
             return new Dictionary<string, Linkage>
@@ -115,14 +106,6 @@ namespace FourBar
             Dictionary<string, Linkage> named = new Dictionary<string, Linkage>();
             foreach (KeyValuePair<string, Linkage> e in ExampleKeys()) named[Loc.T(e.Key)] = e.Value;
             return named;
-        }
-
-        /// <summary>Create the folder and the example designs the first time the library is opened.</summary>
-        public static void EnsureLibrary(string folder)
-        {
-            if (Directory.Exists(folder)) return;
-            Directory.CreateDirectory(folder);
-            foreach (KeyValuePair<string, Linkage> e in Examples()) Save(PathOf(folder, e.Key), e.Value);
         }
     }
 }

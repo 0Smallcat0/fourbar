@@ -20,9 +20,7 @@ namespace FourBar
             using (MainForm f = new MainForm()) Save(f, folder, "main.png");
 
             Linkage sample = new Linkage();
-            string library = Path.Combine(Path.GetTempPath(), "fourbar_shot_library");
-            if (Directory.Exists(library)) Directory.Delete(library, true);
-            using (LibraryForm f = new LibraryForm(library, sample)) Save(f, folder, "library.png");
+            using (LibraryForm f = Samples.Library(sample)) Save(f, folder, "library.png");
 
             PointF[] target = PathSynthesis.Prepare(PathSynthesis.Shape(PathSynthesis.ShapeNames[0]));
             PathResult best = PathSynthesis.Run(target, new PathOptions { Runs = 3, Generations = 400, Seed = 1 }, r => { }, CancellationToken.None);
@@ -32,7 +30,7 @@ namespace FourBar
             using (SynthesisForm f = new SynthesisForm(sample.D))
                 Save(f, folder, "function-synthesis.png", f.Synthesize);
 
-            using (ChallengeForm f = new ChallengeForm(7)) Save(f, folder, "challenge.png");
+            using (ChallengeForm f = new ChallengeForm(7, Samples.Scores())) Save(f, folder, "challenge.png");
 
             Dictionary<string, Linkage> examples = new Dictionary<string, Linkage>(DesignStore.Examples());
             List<string> names = new List<string>(examples.Keys);
@@ -53,7 +51,7 @@ namespace FourBar
                 }
                 page.Save(Path.Combine(folder, "report.png"), ImageFormat.Png);
             }
-            if (Directory.Exists(library)) Directory.Delete(library, true);
+            Samples.RemoveTemp();
             return 0;
         }
 

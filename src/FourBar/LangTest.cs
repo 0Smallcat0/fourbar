@@ -46,7 +46,7 @@ namespace FourBar
                 KnownAnswers(check);
                 SwitchLanguage(log, check);
             }
-            finally { Loc.Chinese = saved; }
+            finally { Loc.Chinese = saved; Samples.RemoveTemp(); }
         }
 
         static int FormsChecked, ControlsChecked;
@@ -88,8 +88,8 @@ namespace FourBar
                 f.Synthesize();
                 Inspect(f, "function synthesis (branch defect)", problems);
             }
-            using (ChallengeForm f = new ChallengeForm(7)) Inspect(f, "gate challenge", problems);
-            using (ChallengeForm f = new ChallengeForm(7)) { f.ShowSolution(); Inspect(f, "gate challenge (solution)", problems); }
+            using (ChallengeForm f = new ChallengeForm(7, Samples.Scores())) Inspect(f, "gate challenge", problems);
+            using (ChallengeForm f = new ChallengeForm(8, Samples.Scores())) { f.ShowSolution(); Inspect(f, "gate challenge (solution)", problems); }
             using (CompareForm f = new CompareForm(sample, Loc.T("Crank-rocker (default)"), DesignStore.Examples().Values.ElementAt(1), "x")) Inspect(f, "comparison", problems);
             using (NameDialog f = NameDialog.Create(Loc.T("Rename design"), Loc.T("My design"))) Inspect(f, "name prompt", problems);
 
@@ -252,10 +252,28 @@ namespace FourBar
     /// <summary>Windows filled with typical content, shared by the language test and the screenshot mode.</summary>
     static class Samples
     {
+        /// <summary>A database in a temporary folder (removed when the process ends its test; the folder is tiny).</summary>
+        public static DesignDb Scores()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "fourbar_lang_scores_" + Guid.NewGuid().ToString("N"));
+            DesignDb db = new DesignDb(Path.Combine(folder, "scores.db"));
+            db.RecordScore(7, 64);
+            Cleanup.Add(folder);
+            return db;
+        }
+
+        public static readonly List<string> Cleanup = new List<string>();
+
+        public static void RemoveTemp()
+        {
+            foreach (string f in Cleanup) { try { if (Directory.Exists(f)) Directory.Delete(f, true); } catch (IOException) { } }
+            Cleanup.Clear();
+        }
+
         public static LibraryForm Library(Linkage current)
         {
             string folder = Path.Combine(Path.GetTempPath(), "fourbar_lang_library_" + Guid.NewGuid().ToString("N"));
-            LibraryForm f = new LibraryForm(folder, current);
+            LibraryForm f = new LibraryForm(new DesignDb(Path.Combine(folder, "library.db")), current);
             f.FormClosed += (s, e) => { try { if (Directory.Exists(folder)) Directory.Delete(folder, true); } catch (IOException) { } };
             return f;
         }

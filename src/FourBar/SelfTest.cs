@@ -33,6 +33,7 @@ namespace FourBar
             Section(log, check, "function synthesis", () => FunctionSynthesis(log, check));
             Section(log, check, "path synthesis", () => PathSearch(log, check));
             Section(log, check, "design files", () => Files(log, check));
+            Section(log, check, "design database", () => DbTest.Run(log, check));
             Section(log, check, "printed report", () => Report(log, check));
             Section(log, check, "gate challenge", () => Game(log, check));
             Section(log, check, "mouse and keyboard", () => InteractionTest.Run(log, check));
@@ -239,11 +240,9 @@ namespace FourBar
             string folder = Path.Combine(Path.GetTempPath(), "fourbar-selftest-" + Guid.NewGuid().ToString("N"));
             try
             {
-                DesignStore.EnsureLibrary(folder);
-                check("a new library holds the example designs", DesignStore.List(folder).Count == DesignStore.Examples().Count);
-
+                Directory.CreateDirectory(folder);
                 Linkage m = new Linkage { D = 101.25, R2 = 39.5, R3 = 90.125, R4 = 70, P = 55.5, Delta = -0.7, Branch = -1, Ox = 3, Oy = -4, Phi = 1.25 };
-                string file = DesignStore.PathOf(folder, "round trip");
+                string file = Path.Combine(folder, "round trip" + DesignStore.Extension);
                 DesignStore.Save(file, m);
                 check("save and load keeps every value", DesignStore.Serialize(DesignStore.Load(file)) == DesignStore.Serialize(m));
 

@@ -10,7 +10,10 @@ namespace FourBar
     {
         readonly CanvasPanel canvas;
         readonly NumericUpDown number, crank;
-        readonly Label score, gates, help;
+        readonly Label score, gates, help, bestLabel;
+        readonly DesignDb db;               // null when the database cannot be used: scores are then not kept
+        int best = -1;                      // best score of this puzzle so far (-1: none yet)
+        bool recording;                     // false while a puzzle is being set up, so its start design is not recorded
         readonly Button play, reveal;
         readonly Timer timer;
         Challenge puzzle;
@@ -20,8 +23,9 @@ namespace FourBar
         int direction = 1;
         bool updating;
 
-        public ChallengeForm(int puzzleNumber)
+        public ChallengeForm(int puzzleNumber, DesignDb scores = null)
         {
+            db = scores;
             Font = Loc.Ui();
             Text = Loc.T("Gate challenge - make the coupler point pass every gate");
             ClientSize = new Size(1040, 660);
@@ -43,7 +47,8 @@ namespace FourBar
             next.Click += (s, e) => number.Value = number.Value >= number.Maximum ? number.Minimum : number.Value + 1;
 
             score = new Label { Left = 14, Top = 52, Width = 262, Height = 44, Font = Loc.Ui(18, FontStyle.Bold) };
-            gates = new Label { Left = 14, Top = 100, Width = 262, Height = 108, Font = Loc.Mono(9) };
+            bestLabel = new Label { Left = 14, Top = 96, Width = 262, Height = 20 };
+            gates = new Label { Left = 14, Top = 118, Width = 262, Height = 98, Font = Loc.Mono(9) };
 
             side.Controls.Add(new Label { Text = Loc.T("Crank r2"), Left = 14, Top = 220, Width = 100 });
             crank = new NumericUpDown { Left = 120, Top = 216, Width = 80, Minimum = 5, Maximum = 150, DecimalPlaces = 0, Value = 35 };
@@ -63,7 +68,7 @@ namespace FourBar
             reveal.Click += (s, e) => ToggleSolution();
             Button close = new Button { Text = Loc.T("Close"), Left = 14, Top = 468, Width = 260, Height = 30, DialogResult = DialogResult.Cancel };
             CancelButton = close;
-            side.Controls.AddRange(new Control[] { number, next, score, gates, crank, help, play, restart, reveal, close });
+            side.Controls.AddRange(new Control[] { number, next, score, bestLabel, gates, crank, help, play, restart, reveal, close });
 
             Controls.Add(canvas);
             Controls.Add(side);
@@ -80,8 +85,14 @@ namespace FourBar
         {
             puzzle = Challenge.Create(n);
             own = null;
+            recording = false;
+            best = -1;
+            if (db != null)
+                try { int? stored = db.BestScore(n); if (stored.HasValue) best = stored.Value; }
+                catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException || ex is System.IO.IOException) { }
             reveal.Text = Loc.T("Show a solution");
             Use(Challenge.Start());
+            recording = true;
             canvas.ResetView();
         }
 
@@ -133,6 +144,14 @@ namespace FourBar
                 text.AppendFormat(Loc.T("gate {0}  {1}") + "\r\n", i + 1,
                     s.Hit[i] ? Loc.T("passed") : (s.Distance[i] > 1e6 ? Loc.T("no motion") : Loc.F("off by {0}", (s.Distance[i] - Challenge.Tolerance).ToString("F1"))));
             gates.Text = text.ToString();
+            if (recording && own == null && s.Points > best)
+            {
+                best = s.Points;
+                if (db != null)
+                    try { db.RecordScore(puzzle.Number, s.Points); }
+                    catch (Exception ex) when (ex is Microsoft.Data.Sqlite.SqliteException || ex is System.IO.IOException) { }
+            }
+            bestLabel.Text = db == null ? Loc.T("Best score: not saved (no database)") : (best < 0 ? Loc.T("Best score: none yet") : Loc.F("Best score: {0}", best));
             if (!model.Solve(angle).Valid) FindValidAngle();
             ShowAngle();
         }

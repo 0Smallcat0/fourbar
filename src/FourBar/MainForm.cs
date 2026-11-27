@@ -413,7 +413,7 @@ namespace FourBar
         bool TryFile(string title, Action action)
         {
             try { action(); return true; }
-            catch (Exception ex) when (ex is IOException || ex is FormatException || ex is UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException || ex is FormatException || ex is UnauthorizedAccessException || ex is Microsoft.Data.Sqlite.SqliteException)
             {
                 MessageBox.Show(this, ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
@@ -424,7 +424,7 @@ namespace FourBar
         {
             TryFile(Loc.T("Design library"), () =>
             {
-                using (LibraryForm f = new LibraryForm(DesignStore.DefaultLibraryFolder, model))
+                using (LibraryForm f = new LibraryForm(DesignDb.Default, model))
                     if (f.ShowDialog(this) == DialogResult.OK) { LoadModel(f.Chosen, f.ChosenName); currentFile = null; }
             });
         }
@@ -551,7 +551,7 @@ namespace FourBar
         {
             bool wasPlaying = timer.Enabled;
             Pause();
-            using (ChallengeForm f = new ChallengeForm(1)) f.ShowDialog(this);
+            using (ChallengeForm f = new ChallengeForm(1, DesignDb.TryDefault())) f.ShowDialog(this);
             if (wasPlaying) TogglePlay();
         }
 

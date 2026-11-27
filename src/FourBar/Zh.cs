@@ -271,6 +271,12 @@ namespace FourBar
             { "off by {0}", "差 {0}" },
 
             // ---------------------------------------------------------------- library
+            { "Export file...", "匯出檔案..." },
+            { "This design cannot be read:", "無法讀取這個設計：" },
+            { "The design is not in the database any more.", "資料庫中已經沒有這個設計。" },
+            { "Best score: {0}", "最佳分數：{0}" },
+            { "Best score: none yet", "最佳分數：尚未過關" },
+            { "Best score: not saved (no database)", "最佳分數：無法儲存（資料庫無法使用）" },
             { "Load into editor", "載入編輯器" },
             { "Save current as...", "將目前設計另存..." },
             { "Rename...", "重新命名..." },

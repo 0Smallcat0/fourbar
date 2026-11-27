@@ -3,21 +3,23 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
+using Microsoft.Data.Sqlite;
 
 namespace FourBar
 {
     /// <summary>
-    /// The design library: every design is one .fbar text file in a folder. The list on the left, an animated preview and
-    /// the analysis on the right; designs can be loaded, saved, renamed, deleted, imported and compared.
+    /// The design library: the designs live in the SQLite database of <see cref="DesignDb"/>. The list on the left, an
+    /// animated preview and the analysis on the right; designs can be loaded, saved, renamed, deleted, compared, and
+    /// imported from / exported to .fbar text files.
     /// </summary>
     public class LibraryForm : Form
     {
-        readonly string folder;
+        readonly DesignDb db;
         readonly Linkage current;               // the design open in the main window
         readonly ListBox list;
         readonly PreviewPanel preview;
         readonly Label details;
-        readonly Button btnLoad, btnRename, btnDelete, btnCompare;
+        readonly Button btnLoad, btnRename, btnDelete, btnCompare, btnExport;
         readonly Timer timer;
         Linkage selected;
         double angle;
@@ -27,9 +29,9 @@ namespace FourBar
         public Linkage Chosen { get; private set; }
         public string ChosenName { get; private set; }
 
-        public LibraryForm(string libraryFolder, Linkage currentDesign)
+        public LibraryForm(DesignDb database, Linkage currentDesign)
         {
-            folder = libraryFolder;
+            db = database;
             current = currentDesign.Clone();
             Font = Loc.Ui();
             Text = Loc.T("Design library");
@@ -43,15 +45,16 @@ namespace FourBar
             list.KeyDown += (s, e) => { if (e.KeyCode == Keys.Delete) DeleteSelected(); else if (e.KeyCode == Keys.F2) RenameSelected(); };
 
             FlowLayoutPanel buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 44, Padding = new Padding(6) };
-            btnLoad = MakeButton(Loc.T("Load into editor"), 120, (s, e) => LoadSelected());
-            Button btnSave = MakeButton(Loc.T("Save current as..."), 130, (s, e) => SaveCurrent());
-            btnRename = MakeButton(Loc.T("Rename..."), 90, (s, e) => RenameSelected());
-            btnDelete = MakeButton(Loc.T("Delete"), 80, (s, e) => DeleteSelected());
-            btnCompare = MakeButton(Loc.T("Compare with current"), 150, (s, e) => Compare());
-            Button btnImport = MakeButton(Loc.T("Import file..."), 100, (s, e) => Import());
-            Button btnClose = MakeButton(Loc.T("Close"), 80, (s, e) => Close());
+            btnLoad = MakeButton(Loc.T("Load into editor"), 110, (s, e) => LoadSelected());
+            Button btnSave = MakeButton(Loc.T("Save current as..."), 120, (s, e) => SaveCurrent());
+            btnRename = MakeButton(Loc.T("Rename..."), 80, (s, e) => RenameSelected());
+            btnDelete = MakeButton(Loc.T("Delete"), 60, (s, e) => DeleteSelected());
+            btnCompare = MakeButton(Loc.T("Compare with current"), 140, (s, e) => Compare());
+            Button btnImport = MakeButton(Loc.T("Import file..."), 90, (s, e) => Import());
+            btnExport = MakeButton(Loc.T("Export file..."), 90, (s, e) => Export());
+            Button btnClose = MakeButton(Loc.T("Close"), 60, (s, e) => Close());
             CancelButton = btnClose;
-            buttons.Controls.AddRange(new Control[] { btnLoad, btnSave, btnRename, btnDelete, btnCompare, btnImport, btnClose });
+            buttons.Controls.AddRange(new Control[] { btnLoad, btnSave, btnRename, btnDelete, btnCompare, btnImport, btnExport, btnClose });
 
             details = new Label { Dock = DockStyle.Bottom, Height = 150, Font = Loc.Mono(9), Padding = new Padding(10, 6, 6, 6) };
             preview = new PreviewPanel { Dock = DockStyle.Fill };
@@ -66,7 +69,6 @@ namespace FourBar
             timer.Start();
             FormClosed += (s, e) => timer.Dispose();
 
-            DesignStore.EnsureLibrary(folder);
             Reload(null);
         }
 
@@ -80,7 +82,8 @@ namespace FourBar
         void Reload(string selectName)
         {
             list.Items.Clear();
-            List<string> names = DesignStore.List(folder);
+            List<string> names = new List<string>();
+            Try(() => names = db.Names());
             foreach (string n in names) list.Items.Add(n);
             int index = selectName == null ? -1 : names.IndexOf(selectName);
             if (names.Count > 0) list.SelectedIndex = Math.Max(0, index);
@@ -98,14 +101,15 @@ namespace FourBar
             {
                 try
                 {
-                    selected = DesignStore.Load(DesignStore.PathOf(folder, name));
+                    selected = db.Get(name);
+                    if (selected == null) throw new FormatException(Loc.T("The design is not in the database any more."));
                     details.Text = Loc.F("d = {0:F2}  r2 = {1:F2}  r3 = {2:F2}  r4 = {3:F2}  p = {4:F2}\r\n",
                         selected.D, selected.R2, selected.R3, selected.R4, selected.P) +
                         string.Join("\r\n", Analysis.Describe(Analysis.Analyze(selected, 720)));
                 }
-                catch (Exception ex) when (ex is IOException || ex is FormatException || ex is UnauthorizedAccessException)
+                catch (Exception ex) when (ex is IOException || ex is FormatException || ex is UnauthorizedAccessException || ex is SqliteException)
                 {
-                    details.Text = Loc.T("This file cannot be read:") + "\r\n" + ex.Message;
+                    details.Text = Loc.T("This design cannot be read:") + "\r\n" + ex.Message;
                 }
             }
             angle = selected == null ? 0 : Motion.FirstValid(selected, 0.6);
@@ -113,7 +117,7 @@ namespace FourBar
             preview.Theta2 = angle;
             preview.Show(selected);
             btnLoad.Enabled = btnCompare.Enabled = selected != null;
-            btnRename.Enabled = btnDelete.Enabled = name != null;
+            btnRename.Enabled = btnDelete.Enabled = btnExport.Enabled = name != null;
         }
 
         void Animate()
@@ -136,10 +140,11 @@ namespace FourBar
         {
             string name = NameDialog.Ask(this, Loc.T("Save the current design"), Loc.T("My design"));
             if (name == null) return;
-            string path = DesignStore.PathOf(folder, name);
-            if (File.Exists(path) && MessageBox.Show(this, Loc.F("\"{0}\" already exists. Replace it?", name), Loc.T("Library"),
+            bool exists = false;
+            Try(() => exists = db.Exists(name));
+            if (exists && MessageBox.Show(this, Loc.F("\"{0}\" already exists. Replace it?", name), Loc.T("Library"),
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-            Try(() => { DesignStore.Save(path, current); Reload(name); });
+            Try(() => { db.Save(name, current); Reload(name); });
         }
 
         void RenameSelected()
@@ -148,13 +153,15 @@ namespace FourBar
             if (old == null) return;
             string name = NameDialog.Ask(this, Loc.T("Rename design"), old);
             if (name == null || name == old) return;
-            string to = DesignStore.PathOf(folder, name);
-            if (File.Exists(to) && !string.Equals(name, old, StringComparison.OrdinalIgnoreCase))
+            Try(() =>
             {
-                MessageBox.Show(this, Loc.F("A design called \"{0}\" already exists.", name), Loc.T("Library"), MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-            Try(() => { File.Move(DesignStore.PathOf(folder, old), to); Reload(name); });
+                if (!db.Rename(old, name))
+                {
+                    MessageBox.Show(this, Loc.F("A design called \"{0}\" already exists.", name), Loc.T("Library"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                Reload(name);
+            });
         }
 
         void DeleteSelected()
@@ -163,7 +170,7 @@ namespace FourBar
             if (name == null) return;
             if (MessageBox.Show(this, Loc.F("Delete \"{0}\" from the library?", name), Loc.T("Library"),
                     MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
-            Try(() => { File.Delete(DesignStore.PathOf(folder, name)); Reload(null); });
+            Try(() => { db.Delete(name); Reload(null); });
         }
 
         void Import()
@@ -177,13 +184,22 @@ namespace FourBar
                     Try(() =>
                     {
                         Linkage m = DesignStore.Load(file);             // refuses damaged files before they enter the library
-                        string name = Path.GetFileNameWithoutExtension(file), unique = name;
-                        for (int i = 2; File.Exists(DesignStore.PathOf(folder, unique)); i++) unique = name + " (" + i + ")";
-                        DesignStore.Save(DesignStore.PathOf(folder, unique), m);
+                        string unique = db.UniqueName(Path.GetFileNameWithoutExtension(file));
+                        db.Save(unique, m);
                         last = unique;
                     });
                 }
                 Reload(last);
+            }
+        }
+
+        void Export()
+        {
+            if (selected == null) return;
+            using (SaveFileDialog dlg = new SaveFileDialog { Filter = Loc.T("FourBar design (*.fbar)|*.fbar"), FileName = SelectedName + DesignStore.Extension })
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                Try(() => DesignStore.Save(dlg.FileName, selected));
             }
         }
 
@@ -196,7 +212,7 @@ namespace FourBar
         void Try(Action action)
         {
             try { action(); }
-            catch (Exception ex) when (ex is IOException || ex is FormatException || ex is UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException || ex is FormatException || ex is UnauthorizedAccessException || ex is SqliteException)
             {
                 MessageBox.Show(this, ex.Message, Loc.T("Library"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }

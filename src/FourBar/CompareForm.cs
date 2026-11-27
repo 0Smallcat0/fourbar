@@ -19,6 +19,8 @@ namespace FourBar
             ClientSize = new Size(1000, 720);
             MinimumSize = new Size(800, 600);
             StartPosition = FormStartPosition.CenterParent;
+            KeyPreview = true;
+            KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); };
 
             TableLayoutPanel layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 4 };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
