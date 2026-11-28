@@ -15,9 +15,6 @@ namespace FourBar
         public Linkage Model;
         public bool ShowTrace = true, ShowGrid = true, ShowLabels = true;
         public PointF[] Target;                      // optional target path (world coordinates), drawn closed and dashed
-        public PointF[] Gates;                       // optional gates of the challenge (world coordinates)
-        public bool[] GateHit;                       // which gates the coupler curve passes
-        public double GateRadius;                    // world units
         public double Zoom = 1, PanX, PanY;          // user view on top of the automatic fit
         public RectangleF Area;                      // screen rectangle the view is drawn into
         public float LineScale = 1;                  // thinner lines for small previews and print
@@ -57,7 +54,6 @@ namespace FourBar
             }
             if (!any) { ExtendLocal(-Model.R2, -Model.R2); ExtendLocal(Model.R2, Model.R2); }
             if (Target != null) foreach (PointF t in Target) Extend(t.X, t.Y);
-            if (Gates != null) foreach (PointF t in Gates) { Extend(t.X - GateRadius, t.Y - GateRadius); Extend(t.X + GateRadius, t.Y + GateRadius); }
             if (keepBounds) { minX = oldMinX; maxX = oldMaxX; minY = oldMinY; maxY = oldMaxY; }
         }
 
@@ -163,7 +159,6 @@ namespace FourBar
                 }
             }
 
-            if (Gates != null) DrawGates(g);
             if (ShowTrace && ShowLabels && otherTrace.Count > 0)
                 using (Font lf = Loc.Ui(8))
                     g.DrawString(Loc.T(Model.Branch > 0 ? "pink: open assembly (drawn)   blue dashed: the crossed assembly" : "pink: crossed assembly (drawn)   blue dashed: the open assembly"), lf, Brushes.SteelBlue, Area.X + 8, Area.Bottom - 20);
@@ -216,24 +211,6 @@ namespace FourBar
         internal static string AngleLabel(double theta2, Pose s)
         {
             return Loc.F("theta2 = {0:F1} deg   mu = {1:F1} deg", theta2 * 180 / Math.PI, s.EffectiveTransmissionDeg);
-        }
-
-        void DrawGates(Graphics g)
-        {
-            float r = (float)(GateRadius * Scale());
-            using (Font f = Loc.Ui(9, FontStyle.Bold))
-            using (StringFormat centre = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-            {
-                for (int i = 0; i < Gates.Length; i++)
-                {
-                    bool hit = GateHit != null && i < GateHit.Length && GateHit[i];
-                    PointF c = ToScreen(Gates[i].X, Gates[i].Y);
-                    Color colour = hit ? Color.SeaGreen : Color.Firebrick;
-                    using (Brush fill = new SolidBrush(Color.FromArgb(70, colour))) g.FillEllipse(fill, c.X - r, c.Y - r, 2 * r, 2 * r);
-                    using (Pen edge = new Pen(colour, 2 * LineScale)) g.DrawEllipse(edge, c.X - r, c.Y - r, 2 * r, 2 * r);
-                    using (Brush label = new SolidBrush(colour)) g.DrawString((i + 1).ToString(), f, label, c, centre);
-                }
-            }
         }
 
         void DrawLink(Graphics g, Color c, PointF from, PointF to)

@@ -82,7 +82,7 @@ namespace FourBar
         {
             base.OnMouseDown(e);
             lastMouse = e.Location;
-            Focus();
+            if (!Headless.Enabled) Focus();
             if (Model == null) return;
             if (e.Button == MouseButtons.Right || e.Button == MouseButtons.Middle) { drag = Drag.Pan; Cursor = Cursors.SizeAll; }
             else if (e.Button == MouseButtons.Left)

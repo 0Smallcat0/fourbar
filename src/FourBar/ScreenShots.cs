@@ -30,7 +30,6 @@ namespace FourBar
             using (SynthesisForm f = new SynthesisForm(sample.D))
                 Save(f, folder, "function-synthesis.png", f.Synthesize);
 
-            using (ChallengeForm f = new ChallengeForm(7, Samples.Scores())) Save(f, folder, "challenge.png");
 
             Dictionary<string, Linkage> examples = new Dictionary<string, Linkage>(DesignStore.Examples());
             List<string> names = new List<string>(examples.Keys);
@@ -57,8 +56,7 @@ namespace FourBar
 
         static void Save(Form f, string folder, string name, Action prepare = null)
         {
-            f.StartPosition = FormStartPosition.Manual;
-            f.Location = new Point(0, 0);
+            Headless.Prepare(f);
             f.Show();
             Application.DoEvents();
             if (prepare != null) prepare();

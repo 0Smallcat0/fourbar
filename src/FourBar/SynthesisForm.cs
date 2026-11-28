@@ -10,7 +10,7 @@ namespace FourBar
     /// the dialog solves for the link lengths, picks the assembly branch that meets the most pairs, shows the error of
     /// every pair and draws the mechanism in each of the three poses.
     /// </summary>
-    public class SynthesisForm : Form
+    public class SynthesisForm : AppForm
     {
         readonly NumericUpDown[] phi = new NumericUpDown[3], psi = new NumericUpDown[3];
         readonly Label[] error = new Label[3];

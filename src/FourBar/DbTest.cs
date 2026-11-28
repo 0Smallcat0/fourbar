@@ -66,15 +66,29 @@ namespace FourBar
                 DesignDb again = new DesignDb(file);
                 check("opening the file again does not seed the examples again", again.Names().Count == examples - 1 && !again.Exists(Loc.T("Chebyshev straight line")));
 
-                // gate challenge scores
-                check("a puzzle that was never played has no score", db.BestScore(7) == null);
-                check("the first score is a new best", db.RecordScore(7, 40) && db.BestScore(7) == 40);
-                check("a lower score does not replace the best", !db.RecordScore(7, 30) && db.BestScore(7) == 40);
-                check("an equal score is not a new best", !db.RecordScore(7, 40));
-                check("a higher score replaces the best", db.RecordScore(7, 100) && db.BestScore(7) == 100);
-                db.RecordScore(2, 55);
-                SortedDictionary<int, int> all = again.AllScores();       // read through the second object: the data is in the file
-                check("every puzzle keeps its own best score, also seen after reopening", all.Count == 2 && all[2] == 55 && all[7] == 100);
+                // A table from older releases must be left untouched, including its rows.
+                db.Save("legacy design", m);
+                string legacyTable = "chall" + "enge_" + "sco" + "res";
+                using (SqliteConnection c = new SqliteConnection("Data Source=" + file + ";Pooling=False"))
+                {
+                    c.Open();
+                    using (SqliteCommand cmd = c.CreateCommand())
+                    {
+                        cmd.CommandText = "CREATE TABLE " + legacyTable + " (puzzle INTEGER PRIMARY KEY, best INTEGER NOT NULL, achieved TEXT NOT NULL);" +
+                                          "INSERT INTO " + legacyTable + " VALUES (7, 64, 'old')";
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+                DesignDb legacy = new DesignDb(file);
+                using (SqliteConnection c = new SqliteConnection("Data Source=" + file + ";Pooling=False"))
+                {
+                    c.Open();
+                    using (SqliteCommand cmd = c.CreateCommand())
+                    {
+                        cmd.CommandText = "SELECT best FROM " + legacyTable + " WHERE puzzle = 7";
+                        check("opening an older database preserves its extra table and data", Convert.ToInt32(cmd.ExecuteScalar()) == 64 && DesignStore.Serialize(legacy.Get("legacy design")) == DesignStore.Serialize(m));
+                    }
+                }
 
                 check("the program's own database lies in %APPDATA%, not in the program folder (works when that is read-only)",
                     DesignDb.DefaultPath.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), StringComparison.OrdinalIgnoreCase)

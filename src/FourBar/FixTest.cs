@@ -61,15 +61,6 @@ namespace FourBar
             vDead.Rebuild();
             check("a design that cannot assemble has no curves and no error", vDead.Trace.Count == 0 && vDead.OtherTrace.Count == 0);
 
-            // gate challenge: looking at the solution is not the player's own score
-            DesignDb scores = Samples.Scores();
-            using (ChallengeForm f = new ChallengeForm(8, scores))
-            {
-                f.ShowSolution();
-                check("showing the solution does not store a best score", scores.BestScore(8) == null);
-            }
-            Samples.RemoveTemp();
-
             // the shape box of the path synthesis
             using (PathForm f = new PathForm(new Linkage()))
             {

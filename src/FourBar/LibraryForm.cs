@@ -12,7 +12,7 @@ namespace FourBar
     /// animated preview and the analysis on the right; designs can be loaded, saved, renamed, deleted, compared, and
     /// imported from / exported to .fbar text files.
     /// </summary>
-    public class LibraryForm : Form
+    public class LibraryForm : AppForm
     {
         readonly DesignDb db;
         readonly Linkage current;               // the design open in the main window
@@ -142,7 +142,7 @@ namespace FourBar
             if (name == null) return;
             bool exists = false;
             Try(() => exists = db.Exists(name));
-            if (exists && MessageBox.Show(this, Loc.F("\"{0}\" already exists. Replace it?", name), Loc.T("Library"),
+            if (exists && Headless.Message(this, Loc.F("\"{0}\" already exists. Replace it?", name), Loc.T("Library"),
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             Try(() => { db.Save(name, current); Reload(name); });
         }
@@ -157,7 +157,7 @@ namespace FourBar
             {
                 if (!db.Rename(old, name))
                 {
-                    MessageBox.Show(this, Loc.F("A design called \"{0}\" already exists.", name), Loc.T("Library"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    Headless.Message(this, Loc.F("A design called \"{0}\" already exists.", name), Loc.T("Library"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
                 Reload(name);
@@ -168,7 +168,7 @@ namespace FourBar
         {
             string name = SelectedName;
             if (name == null) return;
-            if (MessageBox.Show(this, Loc.F("Delete \"{0}\" from the library?", name), Loc.T("Library"),
+            if (Headless.Message(this, Loc.F("Delete \"{0}\" from the library?", name), Loc.T("Library"),
                     MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             Try(() => { db.Delete(name); Reload(null); });
         }
@@ -177,7 +177,7 @@ namespace FourBar
         {
             using (OpenFileDialog dlg = new OpenFileDialog { Filter = Loc.T("FourBar design (*.fbar)|*.fbar"), Multiselect = true })
             {
-                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                if (Headless.Dialog(dlg, this) != DialogResult.OK) return;
                 string last = null;
                 foreach (string file in dlg.FileNames)
                 {
@@ -198,7 +198,7 @@ namespace FourBar
             if (selected == null) return;
             using (SaveFileDialog dlg = new SaveFileDialog { Filter = Loc.T("FourBar design (*.fbar)|*.fbar"), FileName = SelectedName + DesignStore.Extension })
             {
-                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                if (Headless.Dialog(dlg, this) != DialogResult.OK) return;
                 Try(() => DesignStore.Save(dlg.FileName, selected));
             }
         }
@@ -206,7 +206,7 @@ namespace FourBar
         void Compare()
         {
             if (selected == null) return;
-            using (CompareForm f = new CompareForm(current, Loc.T("Current design"), selected, SelectedName)) f.ShowDialog(this);
+            using (CompareForm f = new CompareForm(current, Loc.T("Current design"), selected, SelectedName)) Headless.Dialog(f, this);
         }
 
         void Try(Action action)
@@ -214,13 +214,13 @@ namespace FourBar
             try { action(); }
             catch (Exception ex) when (ex is IOException || ex is FormatException || ex is UnauthorizedAccessException || ex is SqliteException)
             {
-                MessageBox.Show(this, ex.Message, Loc.T("Library"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Headless.Message(this, ex.Message, Loc.T("Library"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
     }
 
     /// <summary>A one-line name prompt that only accepts names usable as file names.</summary>
-    public class NameDialog : Form
+    public class NameDialog : AppForm
     {
         readonly TextBox box;
 
@@ -239,7 +239,7 @@ namespace FourBar
             ok.Click += (s, e) =>
             {
                 string problem = DesignStore.CheckName(box.Text.Trim());
-                if (problem != null) MessageBox.Show(this, problem, Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                if (problem != null) Headless.Message(this, problem, Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 else DialogResult = DialogResult.OK;
             };
             Controls.AddRange(new Control[] { box, ok, cancel });
@@ -252,7 +252,7 @@ namespace FourBar
         public static string Ask(IWin32Window owner, string title, string initial)
         {
             using (NameDialog d = new NameDialog(title, initial))
-                return d.ShowDialog(owner) == DialogResult.OK ? d.box.Text.Trim() : null;
+                return Headless.Dialog(d, owner) == DialogResult.OK ? d.box.Text.Trim() : null;
         }
     }
 }

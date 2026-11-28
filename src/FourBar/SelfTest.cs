@@ -7,7 +7,7 @@ using System.Threading;
 
 namespace FourBar
 {
-    /// <summary>Checks of the kinematics, the synthesis, the files, the game rules and the mouse and keyboard handling;
+    /// <summary>Checks of the kinematics, the synthesis, the files, the mouse and keyboard handling;
     /// run with:  FourBar.exe --selftest result.txt</summary>
     public static class SelfTest
     {
@@ -22,7 +22,7 @@ namespace FourBar
                 if (!ok) fail++;
             };
 
-            // the checks work on their own database and settings: a run never changes the user's designs, scores or language
+            // the checks work on their own database and settings: a run never changes the user's designs or language
             DesignDb.Redirect(null);
             Loc.Redirect(null);
             string userData = Stamp(DesignDb.DefaultPath) + Stamp(Loc.SettingsFile);
@@ -43,7 +43,6 @@ namespace FourBar
             Section(log, check, "design files", () => Files(log, check));
             Section(log, check, "design database", () => DbTest.Run(log, check));
             Section(log, check, "printed report", () => Report(log, check));
-            Section(log, check, "gate challenge", () => Game(log, check));
             Section(log, check, "mouse and keyboard", () => InteractionTest.Run(log, check));
             Section(log, check, "undo and redo", () => UndoTest.Run(log, check));
             Section(log, check, "small fixes", () => FixTest.Run(log, check));
@@ -313,32 +312,6 @@ namespace FourBar
                 for (int x = 0; x < page.Width; x++)
                     if (page.GetPixel(x, y).GetBrightness() < 0.9f) n++;
             return n;
-        }
-
-        static void Game(StringBuilder log, Action<string, bool> check)
-        {
-            bool solvable = true, unsolved = true, apart = true;
-            for (int n = 1; n <= 30; n++)
-            {
-                Challenge c = Challenge.Create(n);
-                ChallengeScore best = c.Score(c.Solution), start = c.Score(Challenge.Start());
-                solvable &= best.Points == 100 && best.Passed == Challenge.GateCount;
-                unsolved &= start.Points < 100 && start.Passed <= 1;
-                apart &= c.Gates.Length == Challenge.GateCount;
-            }
-            check("the hidden linkage of puzzles 1..30 scores 100", solvable);
-            check("no puzzle among 1..30 is solved at the start", unsolved && apart);
-
-            Challenge first = Challenge.Create(7), again = Challenge.Create(7);
-            check("the same number gives the same puzzle", DesignStore.Serialize(first.Solution) == DesignStore.Serialize(again.Solution));
-
-            Linkage far = first.Solution.Clone(); far.Ox += 10000;
-            check("a curve far from every gate scores 0", first.Score(far).Points == 0 && first.Score(far).Passed == 0);
-
-            Linkage near = first.Solution.Clone(); near.Ox += 2 * Challenge.Tolerance;
-            ChallengeScore s = first.Score(near);
-            log.AppendLine("puzzle 7, solution shifted by 2 gate radii: " + s.Passed + " gates, score " + s.Points);
-            check("a near miss scores between 0 and 100", s.Points > 0 && s.Points < 100);
         }
 
         static double Length(double x, double y) { return Math.Sqrt(x * x + y * y); }

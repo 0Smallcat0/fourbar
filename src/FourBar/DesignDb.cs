@@ -7,7 +7,7 @@ using Microsoft.Data.Sqlite;
 namespace FourBar
 {
     /// <summary>
-    /// The design library and the gate-challenge scores, stored in one SQLite file through ADO.NET (Microsoft.Data.Sqlite).
+    /// The design library, stored in one SQLite file through ADO.NET (Microsoft.Data.Sqlite).
     /// The file lives in %APPDATA%\FourBar, so the program also works from a read-only folder. Every statement is
     /// parameterised and every connection is opened in a <c>using</c> block and closed right away (no connection pool, so
     /// the file is free again as soon as a method returns).
@@ -51,7 +51,6 @@ namespace FourBar
                        "id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE COLLATE NOCASE, " +
                        "d REAL NOT NULL, r2 REAL NOT NULL, r3 REAL NOT NULL, r4 REAL NOT NULL, p REAL NOT NULL, delta REAL NOT NULL, " +
                        "branch INTEGER NOT NULL, ox REAL NOT NULL, oy REAL NOT NULL, phi REAL NOT NULL, saved TEXT NOT NULL)");
-                Run(c, "CREATE TABLE IF NOT EXISTS challenge_scores (puzzle INTEGER PRIMARY KEY, best INTEGER NOT NULL, achieved TEXT NOT NULL)");
                 Run(c, "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
                 using (SqliteTransaction t = c.BeginTransaction())
                 {
@@ -205,44 +204,5 @@ namespace FourBar
             return name;
         }
 
-        // ------------------------------------------------------------------ gate challenge scores
-        /// <summary>The best score ever reached on a puzzle, or null when it was never played.</summary>
-        public int? BestScore(int puzzle)
-        {
-            using (SqliteConnection c = Open())
-            {
-                object v = Scalar(c, null, "SELECT best FROM challenge_scores WHERE puzzle = @p", "@p", puzzle);
-                return v == null ? (int?)null : Convert.ToInt32(v);
-            }
-        }
-
-        /// <summary>Remember a score if it beats the stored one. Returns true when it is a new best.</summary>
-        public bool RecordScore(int puzzle, int points)
-        {
-            using (SqliteConnection c = Open())
-            using (SqliteCommand cmd = c.CreateCommand())
-            {
-                cmd.CommandText = "INSERT INTO challenge_scores (puzzle, best, achieved) VALUES (@p, @b, @a) " +
-                                  "ON CONFLICT(puzzle) DO UPDATE SET best = @b, achieved = @a WHERE best < @b";
-                cmd.Parameters.AddWithValue("@p", puzzle);
-                cmd.Parameters.AddWithValue("@b", points);
-                cmd.Parameters.AddWithValue("@a", DateTime.Now.ToString("s", CultureInfo.InvariantCulture));
-                return cmd.ExecuteNonQuery() > 0;
-            }
-        }
-
-        /// <summary>Every puzzle that was played with its best score, by puzzle number.</summary>
-        public SortedDictionary<int, int> AllScores()
-        {
-            SortedDictionary<int, int> all = new SortedDictionary<int, int>();
-            using (SqliteConnection c = Open())
-            using (SqliteCommand cmd = c.CreateCommand())
-            {
-                cmd.CommandText = "SELECT puzzle, best FROM challenge_scores ORDER BY puzzle";
-                using (SqliteDataReader r = cmd.ExecuteReader())
-                    while (r.Read()) all[r.GetInt32(0)] = r.GetInt32(1);
-            }
-            return all;
-        }
     }
 }

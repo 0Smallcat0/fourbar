@@ -5,7 +5,7 @@ using System.Windows.Forms;
 namespace FourBar
 {
     /// <summary>Two designs side by side: synchronised animation, a table of the key numbers and overlaid charts.</summary>
-    public class CompareForm : Form
+    public class CompareForm : AppForm
     {
         readonly PreviewPanel left, right;
         readonly Timer timer;

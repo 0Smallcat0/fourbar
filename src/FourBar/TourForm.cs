@@ -11,7 +11,7 @@ namespace FourBar
     /// step. Every step first puts the main window into a fixed state (design, angle, view) and opens the windows it talks
     /// about with fixed data, so the tour looks the same every time it is run.
     /// </summary>
-    public class TourForm : Form
+    public class TourForm : AppForm
     {
         class Step
         {
@@ -85,8 +85,11 @@ namespace FourBar
             work = Screen.FromControl(main).WorkingArea;
             int tourWidth = Math.Min(Width, Math.Max(300, work.Width - 1070));
             main.WindowState = FormWindowState.Normal;
-            main.Bounds = new Rectangle(work.Left, work.Top, Math.Max(main.MinimumSize.Width, Math.Min(work.Width - tourWidth, main.Width)), Math.Min(work.Height, main.Height));
-            Bounds = new Rectangle(work.Right - Width, work.Top + 20, Width, Height);
+            if (!Headless.Enabled)
+            {
+                main.Bounds = new Rectangle(work.Left, work.Top, Math.Max(main.MinimumSize.Width, Math.Min(work.Width - tourWidth, main.Width)), Math.Min(work.Height, main.Height));
+                Bounds = new Rectangle(work.Right - Width, work.Top + 20, Width, Height);
+            }
             Show(main);
             Go(0);
         }
@@ -114,7 +117,7 @@ namespace FourBar
             finally
             {
                 busy = false;
-                if (!IsDisposed) { back.Enabled = i > 0; next.Enabled = true; next.Focus(); }
+                if (!IsDisposed) { back.Enabled = i > 0; next.Enabled = true; if (!Headless.Enabled) next.Focus(); }
             }
         }
 
@@ -131,7 +134,7 @@ namespace FourBar
             form.Location = new Point(work.Left + 8, work.Top + 8);
             opened.Add(form);
             form.Show(main);
-            Activate();
+            if (!Headless.Enabled) Activate();
             return form;
         }
 
@@ -189,18 +192,6 @@ namespace FourBar
                         t.main.TourSetup(new Linkage(), "Crank-rocker (default)", "Crank-rocker (default)", 40, null);
                         SynthesisForm f = t.Open(new SynthesisForm(100));
                         f.Synthesize();
-                        return Task.FromResult(0);
-                    }
-                },
-                new Step
-                {
-                    Title = "Gate challenge",
-                    Text = "Tools > Gate challenge is a puzzle game: drag the joints so that the coupler curve goes through all five gates. This is puzzle 7 with the hidden solution shown. The best score of every puzzle is kept in the database.",
-                    Enter = t =>
-                    {
-                        t.main.TourSetup(new Linkage(), "Crank-rocker (default)", "Crank-rocker (default)", 40, null);
-                        ChallengeForm f = t.Open(new ChallengeForm(7, DesignDb.TryDefault()));
-                        f.ShowSolution();
                         return Task.FromResult(0);
                     }
                 },

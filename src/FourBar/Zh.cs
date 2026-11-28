@@ -26,7 +26,6 @@ namespace FourBar
             { "&Path synthesis (draw a path)...", "路徑合成（手繪軌跡）(&P)..." },
             { "&Function synthesis (3 precision points)...", "函數合成（三個精確點）(&F)..." },
             { "&Compare with a design file...", "與設計檔比較(&C)..." },
-            { "&Gate challenge...", "過關挑戰(&G)..." },
             { "&Reset view", "重設視圖(&R)" },
             { "Run &self test", "執行自我測試(&S)" },
             { "&Help", "說明(&H)" },
@@ -81,7 +80,6 @@ namespace FourBar
                 "Wheel: zoom     Right-drag: pan     Home: reset view\r\n" +
                 "Arrow keys: step the crank 1 deg (Shift: 10 deg)\r\n" +
                 "Space: play / pause\r\n" +
-                "Ctrl+J: gate challenge (drag the joints so the curve passes every gate)\r\n" +
                 "Click on a chart: move the crank to that angle\r\n" +
                 "(Keys work after clicking the drawing.)",
                 "在空白處或 A 點按住左鍵拖曳：轉動曲柄\r\n" +
@@ -91,7 +89,6 @@ namespace FourBar
                 "滾輪：縮放     按住右鍵拖曳：平移     Home：重設視圖\r\n" +
                 "方向鍵：曲柄每次轉 1°（加 Shift：10°）\r\n" +
                 "空白鍵：播放／暫停\r\n" +
-                "Ctrl+J：過關挑戰（拖曳關節，讓曲線通過每個關卡）\r\n" +
                 "在圖表上按一下：把曲柄移到該角度\r\n" +
                 "（先在繪圖區按一下，按鍵才會作用。）"
             },
@@ -99,13 +96,11 @@ namespace FourBar
                 "FourBar - planar four-bar linkage analysis and synthesis\r\n" +
                 "Windows Program Design final project\r\n\r\n" +
                 "Position: closed-form branch + Newton-Raphson\r\nVelocity and acceleration: Jacobian solve\r\n" +
-                "Function synthesis: Freudenstein, 3 precision points\r\nPath synthesis: differential evolution + Nelder-Mead\r\n" +
-                "Gate challenge: puzzles generated from a hidden linkage",
+                "Function synthesis: Freudenstein, 3 precision points\r\nPath synthesis: differential evolution + Nelder-Mead",
                 "FourBar - 平面四連桿機構分析與合成\r\n" +
                 "視窗程式設計期末專題\r\n\r\n" +
                 "位置：封閉解選分支 + 牛頓－拉弗森法\r\n速度與加速度：解雅可比矩陣\r\n" +
-                "函數合成：Freudenstein 方程式，三個精確點\r\n路徑合成：差分演化 + Nelder-Mead\r\n" +
-                "過關挑戰：由隱藏的機構產生關卡"
+                "函數合成：Freudenstein 方程式，三個精確點\r\n路徑合成：差分演化 + Nelder-Mead"
             },
 
             // ---------------------------------------------------------------- analysis text
@@ -249,27 +244,6 @@ namespace FourBar
             { "All three pairs are met on the {0} assembly.", "三組角度對在「{0}」組裝下全部達成。" },
             { "Branch defect: only {0} of 3 pairs are met on one assembly. The link lengths solve the equations, but the real mechanism cannot reach all three without being taken apart. Try other pairs.", "分支缺陷：同一種組裝方式下只達成 3 組中的 {0} 組。這組桿長雖然解出了方程式，但真正的機構要拆開重組才能到達三個位置。請改用其他角度對。" },
 
-            // ---------------------------------------------------------------- gate challenge
-            { "Gate challenge - make the coupler point pass every gate", "過關挑戰 - 讓連桿點通過每一個關卡" },
-            { "Puzzle number", "題號" },
-            { "Next", "下一題" },
-            { "Crank r2", "曲柄 r2" },
-            {
-                "Drag with the left mouse button:\r\n  joint B  - coupler and rocker length\r\n  point P  - the point that draws\r\n  pivot O4 - ground link\r\nSet the crank length above.\r\nDrag empty space to turn the crank.\r\nWheel zooms, right-drag pans.",
-                "按住滑鼠左鍵拖曳：\r\n  B 點    - 連桿與搖桿長度\r\n  P 點    - 描繪軌跡的點\r\n  樞軸 O4 - 機架長度\r\n曲柄長度請在上方設定。\r\n拖曳空白處可轉動曲柄。\r\n滾輪縮放，按住右鍵拖曳平移。"
-            },
-            { "Start again", "重新開始" },
-            { "Show a solution", "顯示一個解答" },
-            { "Close", "關閉" },
-            { "Back to my design", "回到我的設計" },
-            { "Solution", "解答" },
-            { "Solved!  100", "過關！  100" },
-            { "Score  {0}", "分數  {0}" },
-            { "gate {0}  {1}", "關卡 {0}  {1}" },
-            { "passed", "已通過" },
-            { "no motion", "沒有運動" },
-            { "off by {0}", "差 {0}" },
-
             // ---------------------------------------------------------------- demo tour
             { "&Demo tour", "示範導覽(&D)" },
             { "E&dit", "編輯(&D)" },
@@ -304,9 +278,6 @@ namespace FourBar
             { "Function synthesis", "函數合成" },
             { "Tools > Function synthesis: give three pairs of input and output angle and the program computes the four-bar that matches all three exactly (Freudenstein's equation). The window shows the mechanism in each of the three positions.",
               "「工具 > 函數合成」：給三組輸入角與輸出角，程式會算出三組都完全吻合的四連桿機構（Freudenstein 方程式）。視窗顯示機構在這三個位置的姿態。" },
-            { "Gate challenge", "過關挑戰" },
-            { "Tools > Gate challenge is a puzzle game: drag the joints so that the coupler curve goes through all five gates. This is puzzle 7 with the hidden solution shown. The best score of every puzzle is kept in the database.",
-              "「工具 > 過關挑戰」是益智遊戲：拖曳關節，讓連桿點的曲線通過全部五個關卡。這是第 7 題，並顯示了隱藏的解答。每一題的最佳分數都存在資料庫裡。" },
             { "File > Design library keeps your designs in a SQLite database: save the current design, rename, delete, load, compare it with another one, import and export .fbar text files.",
               "「檔案 > 設計資料庫」把你的設計存在 SQLite 資料庫：可另存目前設計、重新命名、刪除、載入、與另一個設計比較，也能匯入與匯出 .fbar 文字檔。" },
             { "Print preview", "預覽列印" },
@@ -317,11 +288,9 @@ namespace FourBar
               "導覽到此結束。你可以在主視窗拖曳關節或輸入數字、在「語言」選單切換語言，或從「說明」選單再看一次導覽。" },
             // ---------------------------------------------------------------- library
             { "Export file...", "匯出檔案..." },
+            { "Close", "關閉" },
             { "This design cannot be read:", "無法讀取這個設計：" },
             { "The design is not in the database any more.", "資料庫中已經沒有這個設計。" },
-            { "Best score: {0}", "最佳分數：{0}" },
-            { "Best score: none yet", "最佳分數：尚未過關" },
-            { "Best score: not saved (no database)", "最佳分數：無法儲存（資料庫無法使用）" },
             { "Load into editor", "載入編輯器" },
             { "Save current as...", "將目前設計另存..." },
             { "Rename...", "重新命名..." },

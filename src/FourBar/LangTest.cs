@@ -88,8 +88,6 @@ namespace FourBar
                 f.Synthesize();
                 Inspect(f, "function synthesis (branch defect)", problems);
             }
-            using (ChallengeForm f = new ChallengeForm(7, Samples.Scores())) Inspect(f, "gate challenge", problems);
-            using (ChallengeForm f = new ChallengeForm(8, Samples.Scores())) { f.ShowSolution(); Inspect(f, "gate challenge (solution)", problems); }
             using (CompareForm f = new CompareForm(sample, Loc.T("Crank-rocker (default)"), DesignStore.Examples().Values.ElementAt(1), "x")) Inspect(f, "comparison", problems);
             using (NameDialog f = NameDialog.Create(Loc.T("Rename design"), Loc.T("My design"))) Inspect(f, "name prompt", problems);
 
@@ -137,7 +135,7 @@ namespace FourBar
             Loc.T("This text has no translation");
             bool seen = Loc.Missing.Contains("This text has no translation");
             Loc.Missing.Clear();
-            using (Form f = new Form { ClientSize = new Size(300, 200) })
+            using (Form f = new AppForm { ClientSize = new Size(300, 200) })
             {
                 f.Controls.Add(new Button { Text = "A rather long caption that cannot fit", Left = 10, Top = 10, Width = 60, Height = 24 });
                 f.Controls.Add(new Label { Text = "Second", Left = 10, Top = 20, Width = 80, Height = 20 });
@@ -253,16 +251,6 @@ namespace FourBar
     /// <summary>Windows filled with typical content, shared by the language test and the screenshot mode.</summary>
     static class Samples
     {
-        /// <summary>A database in a temporary folder (removed when the process ends its test; the folder is tiny).</summary>
-        public static DesignDb Scores()
-        {
-            string folder = Path.Combine(Path.GetTempPath(), "fourbar_lang_scores_" + Guid.NewGuid().ToString("N"));
-            DesignDb db = new DesignDb(Path.Combine(folder, "scores.db"));
-            db.RecordScore(7, 64);
-            Cleanup.Add(folder);
-            return db;
-        }
-
         public static readonly List<string> Cleanup = new List<string>();
 
         public static void RemoveTemp()

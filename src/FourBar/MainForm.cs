@@ -11,7 +11,7 @@ using System.Windows.Forms;
 
 namespace FourBar
 {
-    public class MainForm : Form
+    public class MainForm : AppForm
     {
         Linkage model = new Linkage();
         double theta2 = 0.6;
@@ -99,7 +99,6 @@ namespace FourBar
             tools.DropDownItems.Add(Item(Loc.T("&Path synthesis (draw a path)..."), Keys.Control | Keys.D, OpenPathSynthesis));
             tools.DropDownItems.Add(Item(Loc.T("&Function synthesis (3 precision points)..."), Keys.Control | Keys.M, OpenSynthesis));
             tools.DropDownItems.Add(Item(Loc.T("&Compare with a design file..."), Keys.Control | Keys.K, CompareWithFile));
-            tools.DropDownItems.Add(Item(Loc.T("&Gate challenge..."), Keys.Control | Keys.J, OpenChallenge));
             tools.DropDownItems.Add(new ToolStripSeparator());
             tools.DropDownItems.Add(Item(Loc.T("&Reset view"), Keys.Control | Keys.R, (s, e) => canvas.ResetView()));
             tools.DropDownItems.Add(Item(Loc.T("Run &self test"), Keys.None, RunSelfTestFromMenu));
@@ -196,7 +195,7 @@ namespace FourBar
             base.OnShown(e);
             FitSplit();
             canvas.Rebuild();
-            canvas.Focus();
+            if (!Headless.Enabled) canvas.Focus();
         }
 
         void FitSplit() { split.SplitterDistance = Math.Max(split.Panel1MinSize, (int)(split.Height * 0.62)); }
@@ -239,7 +238,7 @@ namespace FourBar
             canvas.View.Target = chkTarget.Checked ? target : null;
             RefreshAll();
             if (!playing) { timer.Enabled = false; btnPlay.Text = Loc.T("Play"); }
-            canvas.Focus();
+            if (!Headless.Enabled) canvas.Focus();
         }
 
         void AddChartTab(TabControl tabs, string title, params ChartSpec[] charts)
@@ -490,7 +489,7 @@ namespace FourBar
         {
             using (SaveFileDialog dlg = new SaveFileDialog { Filter = Loc.T("FourBar design (*.fbar)|*.fbar"), DefaultExt = "fbar", FileName = currentFile ?? "design.fbar" })
             {
-                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                if (Headless.Dialog(dlg, this) != DialogResult.OK) return;
                 if (TryFile(Loc.T("Save"), () => DesignStore.Save(dlg.FileName, model)))
                 {
                     currentFile = dlg.FileName;
@@ -505,7 +504,7 @@ namespace FourBar
         {
             using (OpenFileDialog dlg = new OpenFileDialog { Filter = Loc.T("FourBar design (*.fbar)|*.fbar") })
             {
-                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                if (Headless.Dialog(dlg, this) != DialogResult.OK) return;
                 TryFile(Loc.T("Open"), () =>
                 {
                     LoadModel(DesignStore.Load(dlg.FileName), Path.GetFileNameWithoutExtension(dlg.FileName));
@@ -520,7 +519,7 @@ namespace FourBar
             try { action(); return true; }
             catch (Exception ex) when (ex is IOException || ex is FormatException || ex is UnauthorizedAccessException || ex is Microsoft.Data.Sqlite.SqliteException)
             {
-                MessageBox.Show(this, ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Headless.Message(this, ex.Message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
         }
@@ -530,7 +529,7 @@ namespace FourBar
             TryFile(Loc.T("Design library"), () =>
             {
                 using (LibraryForm f = new LibraryForm(DesignDb.Default, model))
-                    if (f.ShowDialog(this) == DialogResult.OK) { LoadModel(f.Chosen, f.ChosenName); currentFile = null; }
+                    if (Headless.Dialog(f, this) == DialogResult.OK) { LoadModel(f.Chosen, f.ChosenName); currentFile = null; }
             });
         }
 
@@ -538,11 +537,11 @@ namespace FourBar
         {
             using (OpenFileDialog dlg = new OpenFileDialog { Filter = Loc.T("FourBar design (*.fbar)|*.fbar"), Title = Loc.T("Compare the current design with...") })
             {
-                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                if (Headless.Dialog(dlg, this) != DialogResult.OK) return;
                 TryFile(Loc.T("Compare"), () =>
                 {
                     Linkage other = DesignStore.Load(dlg.FileName);
-                    using (CompareForm f = new CompareForm(model.Clone(), designName, other, Path.GetFileNameWithoutExtension(dlg.FileName))) f.ShowDialog(this);
+                    using (CompareForm f = new CompareForm(model.Clone(), designName, other, Path.GetFileNameWithoutExtension(dlg.FileName))) Headless.Dialog(f, this);
                 });
             }
         }
@@ -565,7 +564,7 @@ namespace FourBar
         {
             using (SaveFileDialog dlg = new SaveFileDialog { Filter = "CSV (*.csv)|*.csv", DefaultExt = "csv", FileName = "fourbar_sweep.csv" })
             {
-                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                if (Headless.Dialog(dlg, this) != DialogResult.OK) return;
                 TryFile(Loc.T("Export CSV"), () => File.WriteAllText(dlg.FileName, CsvText(model), new UTF8Encoding(false)));
             }
         }
@@ -574,7 +573,7 @@ namespace FourBar
         {
             using (SaveFileDialog dlg = new SaveFileDialog { Filter = "PNG (*.png)|*.png", DefaultExt = "png", FileName = "fourbar.png" })
             {
-                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                if (Headless.Dialog(dlg, this) != DialogResult.OK) return;
                 TryFile(Loc.T("Export PNG"), () =>
                 {
                     using (Bitmap bmp = new Bitmap(canvas.Width, canvas.Height))
@@ -594,14 +593,14 @@ namespace FourBar
 
         void PageSetup(object s, EventArgs e)
         {
-            TryPrint(() => { using (PageSetupDialog dlg = new PageSetupDialog { Document = report, EnableMetric = true }) dlg.ShowDialog(this); });
+            TryPrint(() => { using (PageSetupDialog dlg = new PageSetupDialog { Document = report, EnableMetric = true }) Headless.Dialog(dlg, this); });
         }
 
         void PrintPreview(object s, EventArgs e)
         {
             TryPrint(() =>
             {
-                using (PrintPreviewDialog dlg = new PrintPreviewDialog { Document = report, Width = 900, Height = 900, UseAntiAlias = true }) dlg.ShowDialog(this);
+                using (PrintPreviewDialog dlg = new PrintPreviewDialog { Document = report, Width = 900, Height = 900, UseAntiAlias = true }) Headless.Dialog(dlg, this);
             });
         }
 
@@ -610,7 +609,7 @@ namespace FourBar
             TryPrint(() =>
             {
                 using (PrintDialog dlg = new PrintDialog { Document = report, UseEXDialog = true })
-                    if (dlg.ShowDialog(this) == DialogResult.OK) report.Print();
+                    if (Headless.Dialog(dlg, this) == DialogResult.OK) report.Print();
             });
         }
 
@@ -622,7 +621,7 @@ namespace FourBar
             try { action(); }
             catch (Exception ex) when (ex is InvalidPrinterException || ex is System.ComponentModel.Win32Exception)
             {
-                MessageBox.Show(this, Loc.F("Printing is not possible: {0}", ex.Message), Loc.T("Print"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Headless.Message(this, Loc.F("Printing is not possible: {0}", ex.Message), Loc.T("Print"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             if (wasPlaying && !timer.Enabled) TogglePlay();
         }
@@ -632,7 +631,7 @@ namespace FourBar
         {
             using (PathForm f = new PathForm(model.Clone()))
             {
-                if (f.ShowDialog(this) == DialogResult.OK && f.Result != null)
+                if (Headless.Dialog(f, this) == DialogResult.OK && f.Result != null)
                 {
                     LoadModel(f.Result.Clone(), Loc.T("Path synthesis result"), f.Target, "Path synthesis result");
                     currentFile = null;
@@ -644,20 +643,12 @@ namespace FourBar
         {
             using (SynthesisForm f = new SynthesisForm(model.D))
             {
-                if (f.ShowDialog(this) == DialogResult.OK && f.Result != null)
+                if (Headless.Dialog(f, this) == DialogResult.OK && f.Result != null)
                 {
                     LoadModel(f.Result.Clone(), Loc.T("Function synthesis result"), null, "Function synthesis result");
                     currentFile = null;
                 }
             }
-        }
-
-        void OpenChallenge(object s, EventArgs e)
-        {
-            bool wasPlaying = timer.Enabled;
-            Pause();
-            using (ChallengeForm f = new ChallengeForm(1, DesignDb.TryDefault())) f.ShowDialog(this);
-            if (wasPlaying) TogglePlay();
         }
 
         void RunSelfTestFromMenu(object s, EventArgs e)
@@ -666,7 +657,7 @@ namespace FourBar
             Cursor = Cursors.WaitCursor;
             int code = SelfTest.Run(path);
             Cursor = Cursors.Default;
-            MessageBox.Show(this, File.ReadAllText(path), code == 0 ? Loc.T("Self test: all passed") : Loc.T("Self test: FAILED"));
+            Headless.Message(this, File.ReadAllText(path), code == 0 ? Loc.T("Self test: all passed") : Loc.T("Self test: FAILED"));
         }
 
         TourForm tour;
@@ -693,12 +684,12 @@ namespace FourBar
         /// <summary>The print preview of the report as an ordinary window (the tour shows it next to its own window).</summary>
         internal Form CreatePreview(Size size)
         {
-            return new PrintPreviewDialog { Document = PreviewWithoutPrinter ? null : report, Width = size.Width, Height = size.Height, UseAntiAlias = true };
+            return new AppPreviewDialog { Document = PreviewWithoutPrinter ? null : report, Width = size.Width, Height = size.Height, UseAntiAlias = true };
         }
 
         void ShowControls(object s, EventArgs e)
         {
-            MessageBox.Show(this,
+            Headless.Message(this,
                 Loc.T("Left-drag on empty space or on joint A: turn the crank\r\n" +
                 "Left-drag joint B: change coupler and rocker length\r\n" +
                 "Left-drag point P: move the coupler point\r\n" +
@@ -706,7 +697,6 @@ namespace FourBar
                 "Wheel: zoom     Right-drag: pan     Home: reset view\r\n" +
                 "Arrow keys: step the crank 1 deg (Shift: 10 deg)\r\n" +
                 "Space: play / pause\r\n" +
-                "Ctrl+J: gate challenge (drag the joints so the curve passes every gate)\r\n" +
                 "Click on a chart: move the crank to that angle\r\n" +
                 "(Keys work after clicking the drawing.)"),
                 Loc.T("Mouse and keyboard"), MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -714,12 +704,11 @@ namespace FourBar
 
         void ShowAbout(object s, EventArgs e)
         {
-            MessageBox.Show(this,
+            Headless.Message(this,
                 Loc.T("FourBar - planar four-bar linkage analysis and synthesis\r\n" +
                 "Windows Program Design final project\r\n\r\n" +
                 "Position: closed-form branch + Newton-Raphson\r\nVelocity and acceleration: Jacobian solve\r\n" +
-                "Function synthesis: Freudenstein, 3 precision points\r\nPath synthesis: differential evolution + Nelder-Mead\r\n" +
-                "Gate challenge: puzzles generated from a hidden linkage"),
+                "Function synthesis: Freudenstein, 3 precision points\r\nPath synthesis: differential evolution + Nelder-Mead"),
                 Loc.T("About"), MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }

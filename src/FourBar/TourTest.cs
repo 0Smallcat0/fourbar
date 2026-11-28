@@ -105,11 +105,11 @@ namespace FourBar
                     TourForm tour = new TourForm(main);
                     tour.Begin();
                     for (int i = 0; i < tour.StepCount; i++) { Wait(tour.Go(i)); opened.Add(Others(main, tour)); }
-                    check("the tour has 11 steps and every one of them runs", tour.StepCount == 11 && opened.Count == 11);
+                    check("the tour has 10 steps and every one of them runs", tour.StepCount == 10 && opened.Count == 10);
                     log.AppendLine("  windows open at each step: " + string.Join(" ", opened));
-                    check("each step opens the windows it talks about (path search, function synthesis, gate challenge, library, print preview)",
-                        opened.SequenceEqual(new[] { 0, 0, 0, 1, 0, 1, 1, 1, 1, 0, 0 }));
-                    Wait(tour.Go(9));
+                    check("each step opens the windows it talks about (path search, function synthesis, library, print preview)",
+                        opened.SequenceEqual(new[] { 0, 0, 0, 1, 0, 1, 1, 1, 0, 0 }));
+                    Wait(tour.Go(8));
                     check("the undo step ends with the crank back at 40 and Redo available", main.Design.R2 == 40 && main.CanRedo);
                     first = DesignStore.Serialize(tour.Found);
                     Wait(tour.Go(0));

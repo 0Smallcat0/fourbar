@@ -12,7 +12,7 @@ namespace FourBar
     /// "Draw a path, get a mechanism": the user draws a closed path (or picks a shape), a search running on a background
     /// thread looks for a four-bar whose coupler point follows it, and the best design so far is animated while it works.
     /// </summary>
-    public class PathForm : Form
+    public class PathForm : AppForm
     {
         readonly SketchPanel sketch;
         readonly ComboBox shapes, effort;
@@ -127,7 +127,7 @@ namespace FourBar
         {
             List<PointF> curve = PathSynthesis.CouplerCurve(m, 240);
             if (curve == null)
-                MessageBox.Show(this, Loc.T("The crank of the current design cannot turn a full circle, so its coupler curve is not one closed loop."),
+                Headless.Message(this, Loc.T("The crank of the current design cannot turn a full circle, so its coupler curve is not one closed loop."),
                     Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
             else sketch.SetPath(curve);
         }

@@ -124,7 +124,7 @@ namespace FourBar
             public double Ar, Ai, MeanX, MeanY;   // similarity a = Ar + i Ai, mean of the unscaled curve
         }
 
-        /// <summary>Score one shape: how well can its coupler curve be laid over the target?</summary>
+        /// <summary>Evaluate one shape: how well can its coupler curve be laid over the target?</summary>
         static Fit Evaluate(double[] g, int branch, Target target, double minTransDeg)
         {
             Fit fit = new Fit { Cost = 1e9, Relative = 1e9 };
