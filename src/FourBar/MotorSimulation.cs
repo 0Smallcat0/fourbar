@@ -91,7 +91,10 @@ namespace FourBar
                     !Step(model, motor, q, w, h / 2, out halfQ, out halfW) ||
                     !Step(model, motor, halfQ, halfW, h / 2, out refinedQ, out refinedW))
                 { result.Error = "Singular or non-finite simulation state."; return result; }
-                if (Math.Abs(nextQ - refinedQ) > 1e-5 * Math.Max(1, Math.Abs(refinedQ - q)) || Math.Abs(nextW - refinedW) > 1e-5 * Math.Max(1, Math.Abs(refinedW)))
+                // A load that switches on or off at a window edge makes the acceleration jump: the error of one step across the edge is
+                // first order in the step and does not shrink when the step is halved, so the step comparison cannot judge such a step.
+                bool edge = CrossesLoadEdge(model.Dynamics, Math.Min(Math.Min(q, nextQ), Math.Min(halfQ, refinedQ)), Math.Max(Math.Max(q, nextQ), Math.Max(halfQ, refinedQ)));
+                if (!edge && (Math.Abs(nextQ - refinedQ) > 1e-5 * Math.Max(1, Math.Abs(refinedQ - q)) || Math.Abs(nextW - refinedW) > 1e-5 * Math.Max(1, Math.Abs(refinedW))))
                 { result.Error = "Time step is too large for this simulation; reduce it."; return result; }
                 q = nextQ; w = nextW; t += h;
             }
@@ -99,6 +102,15 @@ namespace FourBar
             Summarize(result, cancel);
             cancel.ThrowIfCancellationRequested();
             return result;
+        }
+
+        /// <summary>Whether an edge of the load window (start or end angle, modulo 360 degrees) lies in the crank-angle interval (low, high].</summary>
+        internal static bool CrossesLoadEdge(DynamicsParameters d, double low, double high)
+        {
+            if (!d.WindowEnabled || Math.Abs(d.WindowEndDeg - d.WindowStartDeg) >= 360) return false;
+            foreach (double edge in new[] { d.WindowStartDeg * Math.PI / 180, d.WindowEndDeg * Math.PI / 180 })
+                if (Math.Floor((high - edge) / (2 * Math.PI)) != Math.Floor((low - edge) / (2 * Math.PI))) return true;
+            return false;
         }
 
         static bool Step(Linkage m, MotorParameters p, double q, double w, double h, out double qNext, out double wNext)

@@ -39,7 +39,7 @@ namespace FourBar
                 Derivatives(log, check);
             });
             Section(log, check, "inverse dynamics", () => DynamicsChecks(check));
-            Section(log, check, "motor simulation", () => MotorChecks(check));
+            Section(log, check, "motor simulation", () => { MotorChecks(check); MotorWindowTest.Run(check); });
             Section(log, check, "requirements", () => RequirementChecks(check));
             Section(log, check, "classification and range of motion", () => Classification(log, check));
             Section(log, check, "function synthesis", () => FunctionSynthesis(log, check));
