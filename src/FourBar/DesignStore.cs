@@ -34,6 +34,9 @@ namespace FourBar
             add("dynpayload", d.Payload); add("dynfx", d.ForceX); add("dynfy", d.ForceY); add("dyntorque", d.LoadTorque);
             add("dynrpm", d.Rpm); add("dyngravity", d.Gravity ? 1 : 0); add("dynwindow", d.WindowEnabled ? 1 : 0);
             add("dynstart", d.WindowStartDeg); add("dynend", d.WindowEndDeg);
+            MotorParameters motor = m.Motor;
+            add("motorstall", motor.StallTorque); add("motorfree", motor.NoLoadRpm); add("motorflywheel", motor.Flywheel);
+            add("motorfriction", motor.Friction); add("motorstep", motor.Step); add("motorduration", motor.Duration);
             return sb.ToString();
         }
 
@@ -66,7 +69,7 @@ namespace FourBar
                     case "ox": m.Ox = v; break;
                     case "oy": m.Oy = v; break;
                     case "phi": m.Phi = v; break;
-                    default: if (key.StartsWith("dyn", StringComparison.Ordinal)) dynamics[key] = v; continue;
+                    default: if (key.StartsWith("dyn", StringComparison.Ordinal) || key.StartsWith("motor", StringComparison.Ordinal)) dynamics[key] = v; continue;
                 }
                 seen.Add(key);
             }
@@ -101,6 +104,15 @@ namespace FourBar
                     throw new FormatException(Loc.T("Dynamics parameters are outside the allowed range."));
             if (d.Payload < 0 || d.Payload > 100000 || Math.Abs(d.ForceX) > 100000 || Math.Abs(d.ForceY) > 100000 || Math.Abs(d.LoadTorque) > 100000 || Math.Abs(d.Rpm) > 100000 || Math.Abs(d.WindowStartDeg) > 3600 || Math.Abs(d.WindowEndDeg) > 3600)
                 throw new FormatException(Loc.T("Dynamics parameters are outside the allowed range."));
+            MotorParameters motor = m.Motor;
+            if (dynamics.TryGetValue("motorstall", out value)) motor.StallTorque = value;
+            if (dynamics.TryGetValue("motorfree", out value)) motor.NoLoadRpm = value;
+            if (dynamics.TryGetValue("motorflywheel", out value)) motor.Flywheel = value;
+            if (dynamics.TryGetValue("motorfriction", out value)) motor.Friction = value;
+            if (dynamics.TryGetValue("motorstep", out value)) motor.Step = value;
+            if (dynamics.TryGetValue("motorduration", out value)) motor.Duration = value;
+            if (motor.StallTorque < 0 || motor.StallTorque > 100000 || motor.NoLoadRpm < 0.001 || motor.NoLoadRpm > 100000 || motor.Flywheel < 0 || motor.Flywheel > 1000000 || motor.Friction < 0 || motor.Friction > 100000 || motor.Step < 0.000001 || motor.Step > 1 || motor.Duration < 0.001 || motor.Duration > 10000)
+                throw new FormatException(Loc.T("Motor parameters are outside the allowed range."));
             return m;
         }
 

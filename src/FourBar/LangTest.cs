@@ -63,6 +63,7 @@ namespace FourBar
             FormsChecked = ControlsChecked = 0;
             Linkage sample = new Linkage();
             using (DynamicsForm f = new DynamicsForm(sample, null)) Inspect(f, "inverse dynamics", problems);
+            using (MotorForm f = new MotorForm(sample, null)) Inspect(f, "motor simulation", problems);
             using (MainForm f = new MainForm()) Inspect(f, "main window", problems);
             using (MainForm f = new MainForm()) { f.LoadModel(new Linkage { D = 100, R2 = 10, R3 = 20, R4 = 20 }, "x"); Inspect(f, "main window (cannot assemble)", problems); }
             using (LibraryForm f = Samples.Library(sample)) Inspect(f, "design library", problems);

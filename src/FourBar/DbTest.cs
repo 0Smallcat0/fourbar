@@ -25,6 +25,7 @@ namespace FourBar
 
                 Linkage m = new Linkage { D = 101.25, R2 = 39.5, R3 = 90.125, R4 = 70, P = 55.5, Delta = -0.7, Branch = -1, Ox = 3, Oy = -4, Phi = 1.25 };
                 m.Dynamics.Payload = 2.5; m.Dynamics.Coupler.Auto = false; m.Dynamics.Coupler.Offset = 0.7;
+                m.Motor.Flywheel = 0.003; m.Motor.NoLoadRpm = 250;
                 db.Save("my design", m);
                 check("a saved design comes back with every value", DesignStore.Serialize(db.Get("my design")) == DesignStore.Serialize(m));
                 check("a name that does not exist gives null", db.Get("no such design") == null && !db.Exists("no such design"));

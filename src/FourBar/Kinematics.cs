@@ -29,6 +29,8 @@ namespace FourBar
         public int Branch = 1;                               // +1 open / -1 crossed assembly
         public double Ox, Oy, Phi;                          // where O2 sits in the drawing plane and the angle (rad) of the ground line
         DynamicsParameters dynamics;
+        MotorParameters motor;
+        public MotorParameters Motor { get { return motor ?? (motor = new MotorParameters()); } set { motor = value; } }
         public DynamicsParameters Dynamics
         {
             get
@@ -56,7 +58,7 @@ namespace FourBar
 
         public Linkage Clone()
         {
-            return new Linkage { D = D, R2 = R2, R3 = R3, R4 = R4, P = P, Delta = Delta, Branch = Branch, Ox = Ox, Oy = Oy, Phi = Phi, dynamics = dynamics == null ? null : dynamics.Clone() };
+            return new Linkage { D = D, R2 = R2, R3 = R3, R4 = R4, P = P, Delta = Delta, Branch = Branch, Ox = Ox, Oy = Oy, Phi = Phi, dynamics = dynamics == null ? null : dynamics.Clone(), motor = motor == null ? null : motor.Clone() };
         }
 
         /// <summary>Grashof classification (which link is the shortest decides the type).</summary>

@@ -147,7 +147,10 @@ namespace FourBar
                         Delta = r.GetDouble(5), Branch = r.GetInt32(6) < 0 ? -1 : 1, Ox = r.GetDouble(7), Oy = r.GetDouble(8), Phi = r.GetDouble(9)
                     };
                     DesignStore.Validate(m);
-                    if (!string.IsNullOrEmpty(r.GetString(10))) m.Dynamics = DesignStore.Parse(r.GetString(10)).Dynamics;
+                    if (!string.IsNullOrEmpty(r.GetString(10)))
+                    {
+                        Linkage saved = DesignStore.Parse(r.GetString(10)); m.Dynamics = saved.Dynamics; m.Motor = saved.Motor;
+                    }
                     return m;
                 }
             }

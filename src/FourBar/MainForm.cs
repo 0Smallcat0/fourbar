@@ -35,6 +35,7 @@ namespace FourBar
         PointF[] target;                       // path from the path synthesis, drawn dashed
         PrintDocument report;
         DynamicsForm dynamicsForm;
+        MotorForm motorForm;
 
         // undo and redo: a drag, or a run of edits of one number box, is one step
         readonly History history = new History();
@@ -98,6 +99,7 @@ namespace FourBar
 
             ToolStripMenuItem tools = new ToolStripMenuItem(Loc.T("&Tools"));
             tools.DropDownItems.Add(Item(Loc.T("&Inverse dynamics..."), Keys.None, (s, e) => OpenDynamics()));
+            tools.DropDownItems.Add(Item(Loc.T("&Motor simulation..."), Keys.None, (s, e) => OpenMotor()));
             tools.DropDownItems.Add(Item(Loc.T("&Path synthesis (draw a path)..."), Keys.Control | Keys.D, OpenPathSynthesis));
             tools.DropDownItems.Add(Item(Loc.T("&Function synthesis (3 precision points)..."), Keys.Control | Keys.M, OpenSynthesis));
             tools.DropDownItems.Add(Item(Loc.T("&Compare with a design file..."), Keys.Control | Keys.K, CompareWithFile));
@@ -174,6 +176,7 @@ namespace FourBar
             canvas.DragStarted += () => pendingDrag = State();
             canvas.ModelDragged += () =>
             {
+                CloseMotor();
                 if (pendingDrag != null) { history.Record(pendingDrag); pendingDrag = null; lastEditSource = null; UpdateEditMenu(); }   // the first real change of a drag
                 SyncModelControls(); RefreshAnalysis();
             };
@@ -219,6 +222,7 @@ namespace FourBar
         {
             if (Loc.Chinese == chinese) return;
             CloseDynamics();
+            CloseMotor();
             bool trace = chkTrace.Checked, grid = chkGrid.Checked, targetOn = chkTarget.Checked;
             int speed = tbSpeed.Value;
             bool playing = timer.Enabled;
@@ -335,6 +339,7 @@ namespace FourBar
         public void LoadModel(Linkage m, string name, PointF[] path = null, string key = null)
         {
             CloseDynamics();
+            CloseMotor();
             if (!restoring)
             {
                 DesignState incoming = new DesignState { Model = m, Name = name, Key = key, Target = path };
@@ -400,6 +405,7 @@ namespace FourBar
         void Restore(DesignState s)
         {
             CloseDynamics();
+            CloseMotor();
             restoring = true;
             try
             {
@@ -438,6 +444,7 @@ namespace FourBar
 
         void RefreshAll()
         {
+            CloseMotor();
             if (!model.Solve(theta2).Valid) theta2 = FirstValidAngle(theta2);
             canvas.Theta2 = theta2;
             if (dynamicsForm != null) dynamicsForm.Panel.SetAngle(theta2);
@@ -469,6 +476,7 @@ namespace FourBar
 
         void OpenDynamics()
         {
+            CloseMotor();
             if (dynamicsForm != null) { dynamicsForm.Activate(); return; }
             dynamicsForm = new DynamicsForm(model, () => canvas.Invalidate(), BeginEdit);
             dynamicsForm.Panel.VectorsChanged += value => { canvas.View.ShowForces = value; canvas.Invalidate(); };
@@ -479,9 +487,21 @@ namespace FourBar
 
         void CloseDynamics() { if (dynamicsForm != null) dynamicsForm.Close(); }
 
+        void OpenMotor()
+        {
+            if (motorForm != null) { motorForm.Activate(); return; }
+            CloseDynamics(); Pause();
+            motorForm = new MotorForm(model, SetAngle, BeginEdit);
+            motorForm.FormClosed += (s, e) => motorForm = null;
+            motorForm.Show(this);
+        }
+
+        void CloseMotor() { if (motorForm != null) motorForm.Close(); }
+
         // ---------------------------------------------------------------- motion
         void TogglePlay()
         {
+            CloseMotor();
             timer.Enabled = !timer.Enabled;
             btnPlay.Text = timer.Enabled ? Loc.T("Pause") : Loc.T("Play");
         }

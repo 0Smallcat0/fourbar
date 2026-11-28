@@ -39,6 +39,7 @@ namespace FourBar
                 Derivatives(log, check);
             });
             Section(log, check, "inverse dynamics", () => DynamicsChecks(check));
+            Section(log, check, "motor simulation", () => MotorChecks(check));
             Section(log, check, "classification and range of motion", () => Classification(log, check));
             Section(log, check, "function synthesis", () => FunctionSynthesis(log, check));
             Section(log, check, "path synthesis", () => PathSearch(log, check));
@@ -167,6 +168,77 @@ namespace FourBar
             }
             check("dynamic shaking force agrees with differentiated mass positions", worstForce < 0.001);
             check("dynamic power agrees with differentiated mechanical energy", worstPower < 0.001);
+        }
+
+        static void MotorChecks(Action<string, bool> check)
+        {
+            Linkage m = Sample(); m.Dynamics.Gravity = false;
+            MotorParameters p = new MotorParameters { StallTorque = 0, NoLoadRpm = 120, Step = 0.002, Duration = 4 };
+            double j, derivative, jm, jp, ignored, h = 1e-5;
+            bool ok = MotorSimulation.Inertia(m, 0.7, 0, out j, out derivative)
+                && MotorSimulation.Inertia(m, 0.7 - h, 0, out jm, out ignored)
+                && MotorSimulation.Inertia(m, 0.7 + h, 0, out jp, out ignored);
+            // Initialise to make definite assignment explicit if an earlier solve failed.
+            jm = jp = 0;
+            MotorSimulation.Inertia(m, 0.7 - h, 0, out jm, out ignored);
+            MotorSimulation.Inertia(m, 0.7 + h, 0, out jp, out ignored);
+            check("equivalent inertia derivative agrees with central difference", ok && Math.Abs(derivative - (jp - jm) / (2 * h)) < 1e-8);
+            MotorResult coast = MotorSimulation.Run(m, p, 0.6, 3, CancellationToken.None);
+            double firstJ, firstD, lastJ, lastD;
+            MotorSample first = coast.Samples[0], last = coast.Samples[coast.Samples.Count - 1];
+            MotorSimulation.Inertia(m, first.Q, 0, out firstJ, out firstD);
+            MotorSimulation.Inertia(m, last.Q, 0, out lastJ, out lastD);
+            double e0 = 0.5 * firstJ * first.Speed * first.Speed, e1 = 0.5 * lastJ * last.Speed * last.Speed;
+            check("unpowered frictionless simulation conserves kinetic energy", coast.Error == null && Math.Abs(e1 - e0) / e0 < 1e-7);
+            m.Dynamics.Gravity = true; p.StallTorque = 0.5; p.Duration = 5; p.Flywheel = 0.002;
+            MotorResult driven = MotorSimulation.Run(m, p, 0, 0, CancellationToken.None);
+            double worst = 0;
+            foreach (MotorSample s in driven.Samples)
+            {
+                DynamicsResult inv = Dynamics.Solve(m, m.Dynamics, s.Q, s.Speed, s.Acceleration);
+                if (!inv.Valid) { worst = double.PositiveInfinity; break; }
+                worst = Math.Max(worst, Math.Abs(inv.InputTorque + p.Flywheel * s.Acceleration - s.Torque));
+            }
+            check("simulated speed and acceleration reproduce motor torque", driven.Error == null && worst < 1e-8);
+            string[] motorRows = MotorSimulation.Csv(driven).TrimEnd().Split('\n');
+            check("simulation CSV contains all time samples and units in headings", motorRows.Length == driven.Samples.Count + 1 && motorRows[0] == "time_s,q_rad,speed_rad_s,acceleration_rad_s2,motor_torque_Nm");
+            p.StallTorque = 3; p.Duration = 15; p.Step = 0.001; p.Flywheel = 0;
+            MotorResult noFlywheel = MotorSimulation.Run(m, p, 0, 0, CancellationToken.None);
+            p.Flywheel = 0.005;
+            MotorResult withFlywheel = MotorSimulation.Run(m, p, 0, 0, CancellationToken.None);
+            check("flywheel reduces speed fluctuation in the tested steady case (" + noFlywheel.Fluctuation + ", " + withFlywheel.Fluctuation + "; steady " + noFlywheel.Steady + ", " + withFlywheel.Steady + "; errors " + noFlywheel.Error + ", " + withFlywheel.Error + ")", noFlywheel.Error == null && withFlywheel.Error == null && noFlywheel.Steady && withFlywheel.Steady && withFlywheel.Fluctuation < noFlywheel.Fluctuation);
+            check("motor simulation rejects mechanisms without full input rotation", MotorSimulation.Run(new Linkage { D = 100, R2 = 10, R3 = 20, R4 = 20 }, p, 0, 0, CancellationToken.None).Error != null);
+            Linkage stiff = Sample(); stiff.Dynamics.Gravity = false;
+            stiff.Dynamics.Crank.Mass = stiff.Dynamics.Coupler.Mass = stiff.Dynamics.Rocker.Mass = 0;
+            MotorParameters largeStep = new MotorParameters { StallTorque = 1, NoLoadRpm = 120, Flywheel = 0.001, Friction = 1, Step = 0.01, Duration = 1 };
+            check("unstable RK4 step is rejected", MotorSimulation.Run(stiff, largeStep, 0, 0, CancellationToken.None).Error == "Time step is too large for this simulation; reduce it.");
+            m.Motor.Flywheel = 0.002; m.Motor.StallTorque = 0.5;
+            check("motor settings survive design files and cloning", DesignStore.Parse(DesignStore.Serialize(m)).Clone().Motor.Flywheel == 0.002);
+            bool cancelled = false;
+            using (CancellationTokenSource cancel = new CancellationTokenSource())
+            {
+                cancel.Cancel();
+                try { MotorSimulation.Run(m, p, 0, 0, cancel.Token); } catch (OperationCanceledException) { cancelled = true; }
+            }
+            check("simulation observes cancellation", cancelled);
+            Linkage ui = Sample(); ui.Motor.Duration = 0.05;
+            using (MotorForm form = new MotorForm(ui, null))
+            {
+                form.Show(); Application.DoEvents();
+                System.Threading.Tasks.Task job = form.StartForTest();
+                DateTime until = DateTime.UtcNow.AddSeconds(10);
+                while (!job.IsCompleted && DateTime.UtcNow < until) { Application.DoEvents(); Thread.Sleep(5); }
+                check("motor window completes a background run and displays its result", job.IsCompleted && !job.IsFaulted && form.ResultForTest != null && form.ResultForTest.Error == null && form.ResultForTest.Samples.Count > 1);
+                form.Close();
+            }
+            using (MotorForm form = new MotorForm(m, null))
+            {
+                form.Show(); Application.DoEvents();
+                System.Threading.Tasks.Task job = form.StartForTest(); form.Close();
+                DateTime until = DateTime.UtcNow.AddSeconds(5);
+                while (!job.IsCompleted && DateTime.UtcNow < until) { Application.DoEvents(); Thread.Sleep(5); }
+                check("closing a running simulation cancels without a crash", job.IsCompleted && !job.IsFaulted);
+            }
         }
 
         static double[] MassCoordinates(Linkage m, DynamicsParameters d, double q)
