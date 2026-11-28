@@ -17,7 +17,7 @@ namespace FourBar
         readonly SketchPanel sketch;
         readonly ComboBox shapes, effort;
         readonly NumericUpDown minTrans;
-        readonly Button find, stop, use, clear;
+        readonly Button find, stop, use, clear, copy;
         readonly ProgressBar progress;
         readonly Label report;
         readonly System.Windows.Forms.Timer timer;
@@ -52,7 +52,7 @@ namespace FourBar
             foreach (string name in PathSynthesis.ShapeNames) shapes.Items.Add(Loc.T(name));
             shapes.SelectedIndex = 0;
             shapes.SelectionChangeCommitted += (s, e) => { if (shapes.SelectedIndex > 0) PutShape(PathSynthesis.ShapeNames[shapes.SelectedIndex - 1]); };
-            Button copy = new Button { Text = Loc.T("Copy current curve"), Left = 10, Top = 82, Width = 150, Height = 28 };
+            copy = new Button { Text = Loc.T("Copy current curve"), Left = 10, Top = 82, Width = 150, Height = 28 };
             copy.Click += (s, e) => CopyCurve(current);
             clear = new Button { Text = Loc.T("Clear"), Left = 172, Top = 82, Width = 100, Height = 28 };
             clear.Click += (s, e) => { sketch.Clear(); shapes.SelectedIndex = 0; find.Enabled = false; use.Enabled = false; Result = null; report.Text = Loc.T("Draw a closed path."); };
@@ -146,12 +146,12 @@ namespace FourBar
         /// <summary>Run the search for the path on the board (what the "Find mechanism" button does); the task ends when the search has finished.</summary>
         public async Task SearchAsync()
         {
-            Target = sketch.Target;
-            if (Target == null) return;
+            if (cancel != null) return;                   // one search at a time: a second one would overwrite the token of the first
+            Target = sketch.Target; if (Target == null) return;
             PathOptions options = Options();
             seed += 100;                                  // pressing the button again explores other designs
-            cancel = new CancellationTokenSource();
-            CancellationToken token = cancel.Token;
+            CancellationTokenSource source = cancel = new CancellationTokenSource();
+            CancellationToken token = source.Token;
             SetBusy(true);
             report.Text = Loc.T("Searching...");
             bool finished = false;
@@ -183,14 +183,14 @@ namespace FourBar
             {
                 finished = true;
                 if (!IsDisposed) SetBusy(false);
-                cancel.Dispose();
+                source.Dispose();
                 cancel = null;
             }
         }
 
         void SetBusy(bool busy)
         {
-            find.Enabled = !busy; stop.Enabled = busy; clear.Enabled = !busy;
+            find.Enabled = !busy; stop.Enabled = busy; clear.Enabled = !busy; copy.Enabled = !busy;
             shapes.Enabled = !busy; effort.Enabled = !busy; minTrans.Enabled = !busy;
             sketch.Locked = busy;
             if (busy) { use.Enabled = false; progress.Value = 0; }
