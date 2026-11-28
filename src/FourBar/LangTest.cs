@@ -74,6 +74,18 @@ namespace FourBar
                 if (!job.IsCompleted || job.IsFaulted) problems.Add("requirement check did not finish");
                 else Inspect(f, "requirement check (results)", problems);
             }
+            Linkage verifySample = sample.Clone(); verifySample.Motor.Duration = 0.3;
+            foreach (Linkage design in new[] { verifySample, new Linkage { D = 100, R2 = 10, R3 = 20, R4 = 20 } })
+                using (VerificationForm f = new VerificationForm(design))
+                {
+                    string label = design == verifySample ? "verification" : "verification (cannot assemble)";
+                    Inspect(f, label + " (empty)", problems);
+                    f.Show(); Application.DoEvents();
+                    System.Threading.Tasks.Task job = f.RunAsync(); DateTime until = DateTime.UtcNow.AddSeconds(60);
+                    while (!job.IsCompleted && DateTime.UtcNow < until) { Application.DoEvents(); System.Threading.Thread.Sleep(5); }
+                    if (!job.IsCompleted || job.IsFaulted) problems.Add(label + " did not finish");
+                    else Inspect(f, label + " (results)", problems);
+                }
             using (MainForm f = new MainForm()) Inspect(f, "main window", problems);
             using (MainForm f = new MainForm()) { f.LoadModel(new Linkage { D = 100, R2 = 10, R3 = 20, R4 = 20 }, "x"); Inspect(f, "main window (cannot assemble)", problems); }
             using (LibraryForm f = Samples.Library(sample)) Inspect(f, "design library", problems);

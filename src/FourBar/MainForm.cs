@@ -37,6 +37,7 @@ namespace FourBar
         DynamicsForm dynamicsForm;
         MotorForm motorForm;
         RequirementsForm requirementsForm;
+        VerificationForm verificationForm;
         MotorResult lastSimulation;
         string simulationKey;
 
@@ -104,6 +105,7 @@ namespace FourBar
             tools.DropDownItems.Add(Item(Loc.T("&Inverse dynamics..."), Keys.None, (s, e) => OpenDynamics()));
             tools.DropDownItems.Add(Item(Loc.T("&Motor simulation..."), Keys.None, (s, e) => OpenMotor()));
             tools.DropDownItems.Add(Item(Loc.T("&Requirement check..."), Keys.None, (s, e) => OpenRequirements()));
+            tools.DropDownItems.Add(Item(Loc.T("&Verification (independent checks)..."), Keys.None, (s, e) => OpenVerification()));
             tools.DropDownItems.Add(Item(Loc.T("&Path synthesis (draw a path)..."), Keys.Control | Keys.D, OpenPathSynthesis));
             tools.DropDownItems.Add(Item(Loc.T("&Function synthesis (3 precision points)..."), Keys.Control | Keys.M, OpenSynthesis));
             tools.DropDownItems.Add(Item(Loc.T("&Compare with a design file..."), Keys.Control | Keys.K, CompareWithFile));
@@ -519,13 +521,23 @@ namespace FourBar
         void OpenRequirements()
         {
             if (requirementsForm != null) { requirementsForm.Activate(); return; }
-            CloseDynamics(); CloseMotor();
+            CloseDynamics(); CloseMotor(); CloseVerification();
             MotorResult simulation = simulationKey == SimulationKey(model) ? lastSimulation : null;
             requirementsForm = new RequirementsForm(model, simulation, BeginEdit);
             requirementsForm.FormClosed += (s, e) => requirementsForm = null;
             requirementsForm.Show(this);
         }
-        void CloseRequirements() { if (requirementsForm != null) requirementsForm.Close(); }
+        void CloseRequirements() { if (requirementsForm != null) requirementsForm.Close(); CloseVerification(); }
+
+        void OpenVerification()
+        {
+            if (verificationForm != null) { verificationForm.Activate(); return; }
+            CloseDynamics(); CloseMotor(); if (requirementsForm != null) requirementsForm.Close();
+            verificationForm = new VerificationForm(model);
+            verificationForm.FormClosed += (s, e) => verificationForm = null;
+            verificationForm.Show(this);
+        }
+        void CloseVerification() { if (verificationForm != null) verificationForm.Close(); }
 
         // ---------------------------------------------------------------- motion
         void TogglePlay()
