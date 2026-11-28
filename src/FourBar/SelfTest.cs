@@ -427,6 +427,48 @@ namespace FourBar
             log.AppendLine("path synthesis: RMS error " + r.RmsError.ToString("F3") + " units = " + r.RelativeError.ToString("P3") + " of the path size, min transmission " +
                            r.MinTransDeg.ToString("F1") + " deg, " + seconds.ToString("F1") + " s");
             check("a known rotated and scaled curve is recovered within 0.5 % RMS", r.RelativeError < 0.005);
+            check("recovered design satisfies the requested constraints", r.Feasible && r.MinTransDeg >= options.MinTransmissionDeg && MotorSimulation.FullRotation(r.Model) && r.MaxError >= r.RmsError);
+            check("search retains distinct candidates and convergence history", r.Candidates != null && r.Candidates.Count > 1 && r.Convergence != null && r.Convergence.Count > 0);
+            using (PathForm form = new PathForm(known))
+            {
+                form.SelectShape("Ellipse"); form.ShowResult(r, true);
+                bool populated = form.CandidateCount > 0;
+                form.SelectShape("Teardrop");
+                check("changing target clears old candidates and accepted design", populated && form.CandidateCount == 0 && form.Result == null && form.Target == null);
+            }
+            PathOptions repeatOptions = new PathOptions { Runs = 1, Generations = 40, Population = 32, Seed = 123 };
+            PathResult first = PathSynthesis.Run(target, repeatOptions, null, CancellationToken.None);
+            PathResult second = PathSynthesis.Run(target, repeatOptions, null, CancellationToken.None);
+            check("fixed seed reproduces the same constrained design", first != null && second != null && DesignStore.Serialize(first.Model) == DesignStore.Serialize(second.Model) && first.RmsError == second.RmsError);
+            PathOptions impossible = new PathOptions { Runs = 1, Generations = 40, Population = 32, MaxLinkRatio = 1 };
+            PathResult closest = PathSynthesis.Run(target, impossible, null, CancellationToken.None);
+            check("an impossible ratio returns a marked violating candidate", closest != null && !closest.Feasible && closest.Violations.Contains("Link length ratio"));
+            Linkage limited = new Linkage { D = 100, R2 = 75, R3 = 90, R4 = 70, P = 60, Delta = 0.35 };
+            // Find the range boundaries independently with the production position solver, then trace both directions.
+            double leftOutside = 0, leftInside = 0, rightInside = 0, rightOutside = 0;
+            for (int i = 0; i < 360; i++)
+            {
+                double a = i * Math.PI / 180, b = (i + 1) * Math.PI / 180;
+                if (!limited.Solve(a).Valid && limited.Solve(b).Valid) { leftOutside = a; leftInside = b; }
+                if (limited.Solve(a).Valid && !limited.Solve(b).Valid) { rightInside = a; rightOutside = b; }
+            }
+            // This example's valid interval crosses zero; unwrap its right boundary after the left one.
+            if (rightInside < leftInside) { rightInside += 2 * Math.PI; rightOutside += 2 * Math.PI; }
+            for (int i = 0; i < 35; i++)
+            {
+                double mid = (leftOutside + leftInside) / 2; if (limited.Solve(mid).Valid) leftInside = mid; else leftOutside = mid;
+                mid = (rightInside + rightOutside) / 2; if (limited.Solve(mid).Valid) rightInside = mid; else rightOutside = mid;
+            }
+            List<PointF> arc = new List<PointF>();
+            for (int i = 0; i < 300; i++)
+            {
+                Pose pose = limited.Solve(leftInside + (rightInside - leftInside) * i / 299);
+                arc.Add(new PointF((float)pose.Px, (float)pose.Py));
+            }
+            for (int i = 298; i > 0; i--) arc.Add(arc[i]);
+            PathResult partial = PathSynthesis.EvaluateShapeForTest(limited, PathSynthesis.Resample(arc, PathSynthesis.Samples), new PathOptions { RequireFullRotation = false, MinTransmissionDeg = 0 });
+            // The fitted curve uses only 120 samples, so this is an approximate comparison.
+            check("limited-input fitting includes the actual travel endpoints (" + (partial == null ? "null" : partial.RelativeError + ", min=" + partial.MinTransDeg) + ")", partial != null && partial.RelativeError < 0.02 && partial.MinTransDeg == 0);
 
             // independent of the fitting formula: every target point must be near the coupler curve of the returned linkage
             List<PointF> curve = PathSynthesis.CouplerCurve(r.Model, 1440);

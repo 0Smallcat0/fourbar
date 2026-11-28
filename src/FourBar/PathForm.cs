@@ -16,18 +16,27 @@ namespace FourBar
     {
         readonly SketchPanel sketch;
         readonly ComboBox shapes, effort;
-        readonly NumericUpDown minTrans;
+        readonly NumericUpDown minTrans, maxRatio, maxLength, seedBox;
+        readonly CheckBox fullRotation, sameDirection;
+        readonly ListView candidates;
+        readonly ConvergencePanel convergence;
+        bool updatingCandidates;
+        bool searchHasFeasible;
+        bool searchCancelled;
         readonly Button find, stop, use, clear, copy;
         readonly ProgressBar progress;
         readonly Label report;
+        readonly Panel side;
+        readonly GroupBox outcome;
         readonly System.Windows.Forms.Timer timer;
         CancellationTokenSource cancel;
         double angle;
-        int seed = 1;
+        int motionDirection = 1;
         bool choosing;                               // a shape of the box is being put on the board (so the box keeps showing it)
 
         internal SketchPanel Sketch { get { return sketch; } }
         internal string ShapeBoxText { get { return shapes.Text; } }
+        internal int CandidateCount { get { return candidates.Items.Count; } }
 
         /// <summary>The mechanism accepted by the user and the path it was fitted to.</summary>
         public Linkage Result { get; private set; }
@@ -42,9 +51,9 @@ namespace FourBar
             StartPosition = FormStartPosition.CenterParent;
 
             sketch = new SketchPanel { Dock = DockStyle.Fill };
-            sketch.PathDrawn += () => { if (!choosing) shapes.SelectedIndex = 0; Result = null; use.Enabled = false; find.Enabled = true; report.Text = Loc.T("Path ready. Press \"Find mechanism\"."); };
+            sketch.PathDrawn += () => { if (!choosing) shapes.SelectedIndex = 0; ClearResults(); find.Enabled = true; report.Text = Loc.T("Path ready. Press \"Find mechanism\"."); };
 
-            Panel side = new Panel { Dock = DockStyle.Right, Width = 300, Padding = new Padding(8) };
+            side = new Panel { Dock = DockStyle.Right, Width = 320, Padding = new Padding(8), AutoScroll = true };
             GroupBox target = new GroupBox { Text = Loc.T("1. Target path"), Left = 8, Top = 8, Width = 284, Height = 122 };
             target.Controls.Add(new Label { Text = Loc.T("Draw with the left mouse button, or pick:"), Left = 10, Top = 22, Width = 264 });
             shapes = new ComboBox { Left = 10, Top = 48, Width = 262, DropDownStyle = ComboBoxStyle.DropDownList };
@@ -55,30 +64,44 @@ namespace FourBar
             copy = new Button { Text = Loc.T("Copy current curve"), Left = 10, Top = 82, Width = 150, Height = 28 };
             copy.Click += (s, e) => CopyCurve(current);
             clear = new Button { Text = Loc.T("Clear"), Left = 172, Top = 82, Width = 100, Height = 28 };
-            clear.Click += (s, e) => { sketch.Clear(); shapes.SelectedIndex = 0; find.Enabled = false; use.Enabled = false; Result = null; report.Text = Loc.T("Draw a closed path."); };
+            clear.Click += (s, e) => { sketch.Clear(); shapes.SelectedIndex = 0; ClearResults(); find.Enabled = false; report.Text = Loc.T("Draw a closed path."); };
             target.Controls.AddRange(new Control[] { shapes, copy, clear });
 
-            GroupBox search = new GroupBox { Text = Loc.T("2. Search"), Left = 8, Top = 138, Width = 284, Height = 162 };
+            GroupBox search = new GroupBox { Text = Loc.T("2. Search"), Left = 8, Top = 138, Width = 284, Height = 320 };
             search.Controls.Add(new Label { Text = Loc.T("Min transmission angle"), Left = 10, Top = 26, Width = 150 });
-            minTrans = new NumericUpDown { Left = 172, Top = 22, Width = 100, Minimum = 0, Maximum = 60, Value = 30 };
+            minTrans = new NumericUpDown { Left = 172, Top = 22, Width = 100, Minimum = 0, Maximum = 90, Value = 40 };
             NumberBox.Keep(minTrans);
-            search.Controls.Add(new Label { Text = Loc.T("Effort"), Left = 10, Top = 60, Width = 150 });
-            effort = new ComboBox { Left = 172, Top = 56, Width = 100, DropDownStyle = ComboBoxStyle.DropDownList };
+            search.Controls.Add(new Label { Text = Loc.T("Maximum link ratio"), Left = 10, Top = 60, Width = 150 });
+            maxRatio = new NumericUpDown { Left = 172, Top = 56, Width = 100, DecimalPlaces = 1, Minimum = 1, Maximum = 100, Value = 8 };
+            search.Controls.Add(new Label { Text = Loc.T("Maximum link (mm)"), Left = 10, Top = 94, Width = 150 });
+            maxLength = new NumericUpDown { Left = 172, Top = 90, Width = 100, Minimum = 1, Maximum = 5000, Value = 5000 };
+            search.Controls.Add(new Label { Text = Loc.T("Random seed"), Left = 10, Top = 128, Width = 150 });
+            seedBox = new NumericUpDown { Left = 172, Top = 124, Width = 100, Minimum = 0, Maximum = 1000000, Value = 1 };
+            fullRotation = new CheckBox { Left = 10, Top = 156, Width = 260, Height = 24, Text = Loc.T("Require full crank rotation"), Checked = true };
+            sameDirection = new CheckBox { Left = 10, Top = 181, Width = 260, Height = 24, Text = Loc.T("Match traversal direction") };
+            search.Controls.Add(new Label { Text = Loc.T("Effort"), Left = 10, Top = 214, Width = 150 });
+            effort = new ComboBox { Left = 172, Top = 210, Width = 100, DropDownStyle = ComboBoxStyle.DropDownList };
             effort.Items.AddRange(new object[] { Loc.T("Quick"), Loc.T("Normal"), Loc.T("Thorough") });
             effort.SelectedIndex = 1;
-            find = new Button { Text = Loc.T("Find mechanism"), Left = 10, Top = 92, Width = 150, Height = 30, Enabled = false };
+            find = new Button { Text = Loc.T("Find mechanism"), Left = 10, Top = 248, Width = 150, Height = 30, Enabled = false };
             find.Click += Find_Click;
-            stop = new Button { Text = Loc.T("Stop"), Left = 172, Top = 92, Width = 100, Height = 30, Enabled = false };
+            stop = new Button { Text = Loc.T("Stop"), Left = 172, Top = 248, Width = 100, Height = 30, Enabled = false };
             stop.Click += (s, e) => { if (cancel != null) cancel.Cancel(); };
-            progress = new ProgressBar { Left = 10, Top = 132, Width = 262, Height = 16 };
-            search.Controls.AddRange(new Control[] { minTrans, effort, find, stop, progress });
+            progress = new ProgressBar { Left = 10, Top = 288, Width = 262, Height = 16 };
+            NumberBox.Keep(maxRatio); NumberBox.Keep(maxLength); NumberBox.Keep(seedBox);
+            search.Controls.AddRange(new Control[] { minTrans, maxRatio, maxLength, seedBox, fullRotation, sameDirection, effort, find, stop, progress });
 
-            GroupBox outcome = new GroupBox { Text = Loc.T("3. Result"), Left = 8, Top = 308, Width = 284, Height = 250 };
-            report = new Label { Left = 10, Top = 22, Width = 264, Height = 172, Font = Loc.Mono(9), Text = Loc.T("Draw a closed path.") };
-            use = new Button { Text = Loc.T("Use this mechanism"), Left = 10, Top = 204, Width = 150, Height = 30, Enabled = false, DialogResult = DialogResult.OK };
-            Button close = new Button { Text = Loc.T("Cancel"), Left = 172, Top = 204, Width = 100, Height = 30, DialogResult = DialogResult.Cancel };
+            outcome = new GroupBox { Text = Loc.T("3. Result"), Left = 8, Top = 466, Width = 284, Height = 550 };
+            report = new Label { Left = 10, Top = 22, Width = 264, Height = 150, Font = Loc.Ui(9), Text = Loc.T("Draw a closed path.") };
+            candidates = new ListView { Left = 10, Top = 178, Width = 262, Height = 100, View = View.Details, FullRowSelect = true, MultiSelect = false };
+            candidates.Columns.Add(Loc.T("RMS (mm)"), 110); candidates.Columns.Add(Loc.T("Max (mm)"), 96); candidates.Columns.Add(Loc.T("Status"), 55);
+            candidates.SelectedIndexChanged += (s, e) => { if (!updatingCandidates && candidates.SelectedItems.Count > 0) ApplyResult((PathResult)candidates.SelectedItems[0].Tag, true, true); };
+            convergence = new ConvergencePanel { Left = 10, Top = 286, Width = 262, Height = 100 };
+            Label definition = new Label { Left = 10, Top = 393, Width = 264, Height = 110, Text = Loc.T("RMS and maximum: distances between 64 equally spaced point pairs after least-squares similarity, cyclic shift and optional reversal. The candidate uses 120 input samples. Failing candidates are ranked by constraint excess.") };
+            use = new Button { Text = Loc.T("Use this mechanism"), Left = 10, Top = 510, Width = 150, Height = 30, Enabled = false, DialogResult = DialogResult.OK };
+            Button close = new Button { Text = Loc.T("Cancel"), Left = 172, Top = 510, Width = 100, Height = 30, DialogResult = DialogResult.Cancel };
             CancelButton = close;
-            outcome.Controls.AddRange(new Control[] { report, use, close });
+            outcome.Controls.AddRange(new Control[] { report, candidates, convergence, definition, use, close });
             side.Controls.AddRange(new Control[] { target, search, outcome });
 
             Controls.Add(sketch);
@@ -88,7 +111,16 @@ namespace FourBar
             timer.Tick += (s, e) =>
             {
                 if (sketch.View.Model == null) return;
-                angle = (angle + 0.04) % (2 * Math.PI);
+                if (!sketch.View.Model.Solve(angle).Valid) angle = Motion.FirstValid(sketch.View.Model, angle);
+                double next = angle + 0.04 * motionDirection;
+                if (sketch.View.Model.Solve(next).Valid) angle = next;
+                else
+                {
+                    double inside = angle, outside = next;
+                    for (int i = 0; i < 30; i++) { double mid = (inside + outside) / 2; if (sketch.View.Model.Solve(mid).Valid) inside = mid; else outside = mid; }
+                    angle = inside; motionDirection = -motionDirection;
+                }
+                angle %= 2 * Math.PI; if (angle < 0) angle += 2 * Math.PI;
                 sketch.Theta2 = angle;
                 sketch.Invalidate();
             };
@@ -113,14 +145,42 @@ namespace FourBar
         /// <summary>Show a finished search result (used by the screenshot mode and after each search).</summary>
         public void ShowResult(PathResult r, bool finished)
         {
+            searchHasFeasible = r.Feasible;
+            if (r.Candidates != null) foreach (PathResult candidate in r.Candidates) if (candidate.Feasible) searchHasFeasible = true;
+            updatingCandidates = true;
+            try
+            {
+                candidates.Items.Clear();
+                if (r.Candidates != null) foreach (PathResult candidate in r.Candidates)
+                {
+                    ListViewItem item = new ListViewItem(candidate.RmsError.ToString("F2"));
+                    item.SubItems.Add(candidate.MaxError.ToString("F2")); item.SubItems.Add(Loc.T(candidate.Feasible ? "PASS" : "FAIL")); item.Tag = candidate;
+                    candidates.Items.Add(item);
+                }
+            }
+            finally { updatingCandidates = false; }
+            convergence.Values = r.Convergence; convergence.Invalidate();
+            ApplyResult(r, finished, false);
+        }
+
+        void ClearResults()
+        {
+            Result = null; Target = null; use.Enabled = false; candidates.Items.Clear();
+            convergence.Values = null; convergence.Invalidate(); progress.Value = 0; searchCancelled = false;
+        }
+
+        void ApplyResult(PathResult r, bool finished, bool selected)
+        {
             sketch.ShowMechanism(r.Model);
-            report.Text = Loc.F(
-                "{0}\r\nError (RMS)   {1:F2} units\r\n              {2:P2} of path size\r\nMin trans.    {3:F1} deg\r\n\r\n" +
-                "d   {4,8:F2}\r\nr2  {5,8:F2}  (crank)\r\nr3  {6,8:F2}\r\nr4  {7,8:F2}\r\np   {8,8:F2}",
-                finished ? Loc.T("Best design found") : Loc.F("Searching, run {0} of {1}", r.Run, r.Runs),
-                r.RmsError, r.RelativeError, r.MinTransDeg, r.Model.D, r.Model.R2, r.Model.R3, r.Model.R4, r.Model.P);
+            string headline = !finished ? Loc.F("Searching, run {0} of {1}", r.Run, r.Runs) :
+                selected ? Loc.T("Selected candidate") : searchCancelled ? Loc.T("Search stopped; best candidate so far") :
+                !r.Feasible ? Loc.T(searchHasFeasible ? "Candidate violates constraints" : "no design meeting the constraints was found in this search (this does not prove none exists)") : Loc.T("Best design found");
+            string violations = "";
+            if (!r.Feasible) foreach (string violation in r.Violations.Split(new[] { ", " }, StringSplitOptions.None)) violations += " " + Loc.T(violation);
+            report.Text = headline + (r.Feasible ? "" : "\r\n" + Loc.T("Violations:") + violations) + "\r\n" +
+                Loc.F("RMS {0:F2} mm; max {1:F2} mm\r\nMinimum transmission {2:F1} deg", r.RmsError, r.MaxError, r.MinTransDeg);
             Result = r.Model;
-            use.Enabled = finished;
+            use.Enabled = finished && (r.Violations == null || !r.Violations.Contains("Editor size limits"));
         }
 
         void CopyCurve(Linkage m)
@@ -134,7 +194,8 @@ namespace FourBar
 
         PathOptions Options()
         {
-            PathOptions o = new PathOptions { MinTransmissionDeg = (double)minTrans.Value, Seed = seed };
+            PathOptions o = new PathOptions { MinTransmissionDeg = (double)minTrans.Value, MaxLinkRatio = (double)maxRatio.Value,
+                MaxLength = (double)maxLength.Value, Seed = (int)seedBox.Value, RequireFullRotation = fullRotation.Checked, SameDirection = sameDirection.Checked };
             if (effort.SelectedIndex == 0) { o.Runs = 1; o.Generations = 250; }
             else if (effort.SelectedIndex == 2) { o.Runs = 8; o.Generations = 600; o.Population = 100; }
             else { o.Runs = 3; o.Generations = 400; }
@@ -149,7 +210,7 @@ namespace FourBar
             if (cancel != null) return;                   // one search at a time: a second one would overwrite the token of the first
             Target = sketch.Target; if (Target == null) return;
             PathOptions options = Options();
-            seed += 100;                                  // pressing the button again explores other designs
+            searchCancelled = false;
             CancellationTokenSource source = cancel = new CancellationTokenSource();
             CancellationToken token = source.Token;
             SetBusy(true);
@@ -168,10 +229,12 @@ namespace FourBar
                 PathResult best = await Task.Run(() => PathSynthesis.Run(target, options, updates.Report, token));
                 finished = true;
                 if (IsDisposed) return;
-                if (best == null) report.Text = Loc.T("Stopped before a design was found.");
+                if (best == null) report.Text = token.IsCancellationRequested ? Loc.T("Stopped before a design was found.") : Loc.T("no design meeting the constraints was found in this search (this does not prove none exists)");
                 else
                 {
+                    searchCancelled = token.IsCancellationRequested;
                     ShowResult(best, true);
+                    side.ScrollControlIntoView(outcome);
                     if (!token.IsCancellationRequested) progress.Value = 100;
                 }
             }
@@ -191,9 +254,30 @@ namespace FourBar
         void SetBusy(bool busy)
         {
             find.Enabled = !busy; stop.Enabled = busy; clear.Enabled = !busy; copy.Enabled = !busy;
-            shapes.Enabled = !busy; effort.Enabled = !busy; minTrans.Enabled = !busy;
+            shapes.Enabled = !busy; effort.Enabled = !busy; minTrans.Enabled = !busy; maxRatio.Enabled = !busy;
+            maxLength.Enabled = !busy; seedBox.Enabled = !busy; fullRotation.Enabled = !busy; sameDirection.Enabled = !busy; candidates.Enabled = !busy;
             sketch.Locked = busy;
             if (busy) { use.Enabled = false; progress.Value = 0; }
+        }
+    }
+
+    class ConvergencePanel : Panel
+    {
+        public List<double> Values;
+        public ConvergencePanel() { DoubleBuffered = true; BackColor = Color.White; }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e); e.Graphics.DrawString(Loc.T("Leader RMS (mm); constraints first"), Font, Brushes.Black, 2, 2);
+            if (Values == null || Values.Count < 2) return;
+            double lo = double.MaxValue, hi = double.MinValue;
+            foreach (double v in Values) { lo = Math.Min(lo, v); hi = Math.Max(hi, v); }
+            if (hi - lo < 1e-9) hi = lo + 1;
+            PointF? previous = null;
+            for (int i = 0; i < Values.Count; i++)
+            {
+                PointF point = new PointF(5 + (Width - 10) * i / (float)(Values.Count - 1), Height - 5 - (float)((Values[i] - lo) / (hi - lo) * (Height - 30)));
+                if (previous.HasValue) e.Graphics.DrawLine(Pens.RoyalBlue, previous.Value, point); previous = point;
+            }
         }
     }
 

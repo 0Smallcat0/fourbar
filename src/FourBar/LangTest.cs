@@ -77,6 +77,8 @@ namespace FourBar
                 Inspect(f, "path synthesis (result)", problems);
                 f.ShowResult(r, false);
                 Inspect(f, "path synthesis (searching)", problems);
+                f.ShowResult(new PathResult { Model = sample, RmsError = 12, MaxError = 25, MinTransDeg = 3, Violations = "Minimum transmission angle, Link length ratio, Maximum link length" }, true);
+                Inspect(f, "path synthesis (no feasible design)", problems);
             }
             using (SynthesisForm f = new SynthesisForm(sample.D))
             {

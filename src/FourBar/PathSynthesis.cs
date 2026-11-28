@@ -11,14 +11,21 @@ namespace FourBar
     {
         public Linkage Model;
         public double RmsError;          // root mean square distance between matched points, world units
+        public double MaxError;
         public double RelativeError;     // RmsError / RMS radius of the target (size independent)
         public double MinTransDeg;
+        public string Violations;
+        public bool Feasible { get { return string.IsNullOrEmpty(Violations); } }
+        public List<PathResult> Candidates;
+        public List<double> Convergence;
         public int Generation, Generations, Run, Runs;
     }
 
     public class PathOptions
     {
-        public double MinTransmissionDeg = 30;   // designs that transmit force worse than this are penalised
+        public double MinTransmissionDeg = 40;
+        public double MaxLinkRatio = 8, MaxLength = 5000;
+        public bool SameDirection, RequireFullRotation = true;
         public int Population = 80, Generations = 400, Runs = 3, Seed = 1;
     }
 
@@ -120,27 +127,30 @@ namespace FourBar
 
         struct Fit
         {
-            public double Cost, Relative, MinTrans;
+            public double Cost, Relative, MinTrans, MaxError;
             public double Ar, Ai, MeanX, MeanY;   // similarity a = Ar + i Ai, mean of the unscaled curve
+            public string Violations;
         }
 
         /// <summary>Evaluate one shape: how well can its coupler curve be laid over the target?</summary>
-        static Fit Evaluate(double[] g, int branch, Target target, double minTransDeg)
+        static Fit Evaluate(double[] g, int branch, Target target, PathOptions options)
         {
             Fit fit = new Fit { Cost = 1e9, Relative = 1e9 };
             double d = g[0], r3 = g[1], r4 = g[2], u = g[3], v = g[4];
             // the crank must turn all the way round, otherwise the curve is not closed
             double slack = Math.Min(r3 + r4 - (d + 1), Math.Abs(d - 1) - Math.Abs(r3 - r4));
-            if (slack < 1e-6) { fit.Cost = 1e3 - slack; return fit; }
+            if (options.RequireFullRotation && slack < 1e-6) { fit.Cost = 1e3 - slack; return fit; }
 
             double[] cx = new double[CrankSteps], cy = new double[CrankSteps];
-            double minMu = 90;
+            double[] muValues = new double[CrankSteps]; bool[] valid = new bool[CrankSteps];
             for (int i = 0; i < CrankSteps; i++)
             {
                 double th = 2 * Math.PI * i / CrankSteps;
                 double ax = Math.Cos(th), ay = Math.Sin(th);
                 double ex = ax - d, ey = ay;                       // O4 -> A
                 double dist2 = ex * ex + ey * ey, dist = Math.Sqrt(dist2);
+                if (dist < 1e-9 || dist >= r3 + r4 || dist <= Math.Abs(r3 - r4)) continue;
+                valid[i] = true;
                 double along = (dist2 + r4 * r4 - r3 * r3) / (2 * dist);
                 double h = Math.Sqrt(Math.Max(0, r4 * r4 - along * along));
                 double bx = d + (along * ex - branch * h * ey) / dist;
@@ -150,20 +160,83 @@ namespace FourBar
                 cy[i] = ay + u * ty + v * tx;
                 double cos = (r3 * r3 + r4 * r4 - dist2) / (2 * r3 * r4);
                 double mu = Math.Acos(Math.Max(-1, Math.Min(1, cos))) * 180 / Math.PI;
-                minMu = Math.Min(minMu, Math.Min(mu, 180 - mu));
+                muValues[i] = Math.Min(mu, 180 - mu);
+            }
+
+            int start = 0, count = CrankSteps;
+            if (Array.Exists(valid, x => !x))
+            {
+                if (options.RequireFullRotation) return fit;
+                int current = 0, bestCount = 0, bestStart = 0;
+                for (int i = 0; i < CrankSteps * 2; i++)
+                {
+                    if (valid[i % CrankSteps]) { current++; if (current > bestCount && current <= CrankSteps) { bestCount = current; bestStart = i - current + 1; } }
+                    else current = 0;
+                }
+                start = bestStart % CrankSteps; count = bestCount;
+                if (count < 3) return fit;
+            }
+            double minMu = 90;
+            for (int i = 0; i < count; i++) minMu = Math.Min(minMu, muValues[(start + i) % CrankSteps]);
+            if (count < CrankSteps) minMu = 0; // the ends of a limited input range are toggle positions
+            else
+                foreach (double distance in new[] { d + 1, Math.Abs(d - 1) })
+                {
+                    double cosine = (r3 * r3 + r4 * r4 - distance * distance) / (2 * r3 * r4);
+                    double angle = Math.Acos(Math.Max(-1, Math.Min(1, cosine))) * 180 / Math.PI;
+                    minMu = Math.Min(minMu, Math.Min(angle, 180 - angle));
+                }
+            double[] pathX = cx, pathY = cy;
+            if (count < CrankSteps)
+            {
+                // Locate the true circle-intersection boundaries, then sample the whole forward and return arc.
+                double step = 2 * Math.PI / CrankSteps;
+                Func<double, bool> assembles = angle =>
+                {
+                    double distance = Math.Sqrt(d * d + 1 - 2 * d * Math.Cos(angle));
+                    return distance <= r3 + r4 && distance >= Math.Abs(r3 - r4);
+                };
+                double leftOutside = (start - 1) * step, leftInside = start * step;
+                double rightInside = (start + count - 1) * step, rightOutside = (start + count) * step;
+                for (int i = 0; i < 40; i++)
+                {
+                    double mid = (leftOutside + leftInside) / 2;
+                    if (assembles(mid)) leftInside = mid; else leftOutside = mid;
+                    mid = (rightInside + rightOutside) / 2;
+                    if (assembles(mid)) rightInside = mid; else rightOutside = mid;
+                }
+                pathX = new double[CrankSteps * 2 - 2]; pathY = new double[pathX.Length];
+                for (int i = 0; i < CrankSteps; i++)
+                {
+                    double th = leftInside + (rightInside - leftInside) * i / (CrankSteps - 1);
+                    double ax = Math.Cos(th), ay = Math.Sin(th), ex = ax - d, ey = ay;
+                    double dist2 = ex * ex + ey * ey, dist = Math.Sqrt(dist2);
+                    double along = (dist2 + r4 * r4 - r3 * r3) / (2 * dist);
+                    double h = Math.Sqrt(Math.Max(0, r4 * r4 - along * along));
+                    double bx = d + (along * ex - branch * h * ey) / dist;
+                    double by = (along * ey + branch * h * ex) / dist;
+                    double tx = (bx - ax) / r3, ty = (by - ay) / r3;
+                    pathX[i] = ax + u * tx - v * ty; pathY[i] = ay + u * ty + v * tx;
+                }
+                for (int i = CrankSteps; i < pathX.Length; i++)
+                {
+                    int j = pathX.Length - i;
+                    pathX[i] = pathX[j]; pathY[i] = pathY[j];
+                }
             }
 
             double[] zx = new double[Samples], zy = new double[Samples];
-            if (!Resample(cx, cy, CrankSteps, zx, zy)) return fit;
+            if (!Resample(pathX, pathY, pathX.Length, zx, zy)) return fit;
             double mx = 0, my = 0, zz = 0;
             for (int i = 0; i < Samples; i++) { mx += zx[i]; my += zy[i]; }
             mx /= Samples; my /= Samples;
             for (int i = 0; i < Samples; i++) { zx[i] -= mx; zy[i] -= my; zz += zx[i] * zx[i] + zy[i] * zy[i]; }
             if (zz < 1e-12) return fit;
 
-            double best = -1, bestRe = 0, bestIm = 0;
+            double best = -1, bestRe = 0, bestIm = 0; int bestShift = 0, bestDirection = 1;
             for (int direction = 1; direction >= -1; direction -= 2)
             {
+                if (options.SameDirection && direction < 0) continue;
                 for (int shift = 0; shift < Samples; shift++)
                 {
                     double re = 0, im = 0;
@@ -177,7 +250,7 @@ namespace FourBar
                         if (j == Samples) j = 0; else if (j < 0) j = Samples - 1;
                     }
                     double m = re * re + im * im;
-                    if (m > best) { best = m; bestRe = re; bestIm = im; }
+                    if (m > best) { best = m; bestRe = re; bestIm = im; bestShift = shift; bestDirection = direction; }
                 }
             }
             double rest = Math.Max(0, target.SumSq - best / zz);
@@ -185,8 +258,27 @@ namespace FourBar
             fit.MinTrans = minMu;
             fit.Ar = bestRe / zz; fit.Ai = bestIm / zz;
             fit.MeanX = mx; fit.MeanY = my;
-            double penalty = minTransDeg > 0 ? Math.Max(0, minTransDeg - minMu) / minTransDeg : 0;
-            fit.Cost = fit.Relative + 0.2 * penalty;
+            double maxError = 0;
+            for (int k = 0; k < Samples; k++)
+            {
+                int j = (bestShift + bestDirection * k + Samples * 2) % Samples;
+                double dx = fit.Ar * zx[k] - fit.Ai * zy[k] - target.X[j];
+                double dy = fit.Ai * zx[k] + fit.Ar * zy[k] - target.Y[j];
+                maxError = Math.Max(maxError, Math.Sqrt(dx * dx + dy * dy));
+            }
+            fit.MaxError = maxError;
+            double scale = Math.Sqrt(fit.Ar * fit.Ar + fit.Ai * fit.Ai);
+            double maxLink = Math.Max(Math.Max(d, 1), Math.Max(r3, r4));
+            double minLink = Math.Min(Math.Min(d, 1), Math.Min(r3, r4));
+            List<string> violations = new List<string>(); double penalty = 0;
+            if (options.SameDirection && count < CrankSteps) { violations.Add("Traversal direction"); penalty += 1; }
+            if (minMu < options.MinTransmissionDeg) { violations.Add("Minimum transmission angle"); penalty += (options.MinTransmissionDeg - minMu) / Math.Max(1, options.MinTransmissionDeg); }
+            if (maxLink / minLink > options.MaxLinkRatio) { violations.Add("Link length ratio"); penalty += maxLink / minLink / options.MaxLinkRatio - 1; }
+            if (maxLink * scale > options.MaxLength) { violations.Add("Maximum link length"); penalty += maxLink * scale / options.MaxLength - 1; }
+            if (minLink * scale < Linkage.MinLength || maxLink * scale > Linkage.MaxLength || Math.Sqrt(u * u + v * v) * scale > Linkage.MaxLength)
+            { violations.Add("Editor size limits"); penalty += 1; }
+            fit.Violations = string.Join(", ", violations);
+            fit.Cost = violations.Count == 0 ? fit.Relative : 2 + penalty + 0.01 * fit.Relative;
             return fit;
         }
 
@@ -219,6 +311,8 @@ namespace FourBar
 
             PathResult best = null;
             double bestCost = double.MaxValue;
+            List<KeyValuePair<double, PathResult>> candidates = new List<KeyValuePair<double, PathResult>>();
+            List<double> convergence = new List<double>();
             for (int run = 0; run < options.Runs && !cancel.IsCancellationRequested; run++)
             {
                 Random rnd = new Random(options.Seed + 7919 * run);
@@ -235,10 +329,10 @@ namespace FourBar
                         double[] g = new double[Dim];
                         for (int k = 0; k < Dim; k++) g[k] = Low[k] + rnd.NextDouble() * (High[k] - Low[k]);
                         pop[i] = g;
-                        if (Linkage.InputRotatesFully(g[0], 1, g[1], g[2]) || attempt > 200) break;
+                        if (!options.RequireFullRotation || Linkage.InputRotatesFully(g[0], 1, g[1], g[2]) || attempt > 200) break;
                     }
                 }
-                Parallel.For(0, n, i => fit[i] = Evaluate(pop[i], branch[i], target, options.MinTransmissionDeg));
+                Parallel.For(0, n, i => fit[i] = Evaluate(pop[i], branch[i], target, options));
 
                 double[][] trial = new double[n][];
                 int[] trialBranch = new int[n];
@@ -274,7 +368,7 @@ namespace FourBar
                         trialBranch[i] = branch[basis];
                         if (rnd.NextDouble() < 0.05) trialBranch[i] = -trialBranch[i];
                     }
-                    Parallel.For(0, n, i => trialFit[i] = Evaluate(trial[i], trialBranch[i], target, options.MinTransmissionDeg));
+                    Parallel.For(0, n, i => trialFit[i] = Evaluate(trial[i], trialBranch[i], target, options));
                     for (int i = 0; i < n; i++)
                         if (trialFit[i].Cost <= fit[i].Cost) { pop[i] = trial[i]; branch[i] = trialBranch[i]; fit[i] = trialFit[i]; }
 
@@ -282,31 +376,62 @@ namespace FourBar
                     {
                         leader = 0;
                         for (int i = 1; i < n; i++) if (fit[i].Cost < fit[leader].Cost) leader = i;
-                        if (fit[leader].Cost < bestCost && fit[leader].Cost < 100)
+                        if (fit[leader].Cost < bestCost && fit[leader].Relative < 1e8)
                         {
                             bestCost = fit[leader].Cost;
                             best = Snapshot(pop[leader], branch[leader], fit[leader], target);
                         }
-                        Publish(report, best, gen, options, run);
+                        for (int i = 0; i < n; i++) if (fit[i].Relative < 1e8) KeepCandidate(candidates, fit[i].Cost, Snapshot(pop[i], branch[i], fit[i], target));
+                        if (best != null) convergence.Add(best.RmsError);
+                        Publish(report, best, gen, options, run, candidates, convergence);
                     }
                 }
 
                 // local refinement of the best member of this run
                 int top = 0;
                 for (int i = 1; i < n; i++) if (fit[i].Cost < fit[top].Cost) top = i;
-                if (fit[top].Cost < 100)
+                if (fit[top].Relative < 1e8)
                 {
-                    double[] refined = NelderMead(pop[top], branch[top], target, options.MinTransmissionDeg, cancel);
-                    Fit f = Evaluate(refined, branch[top], target, options.MinTransmissionDeg);
+                    double[] refined = NelderMead(pop[top], branch[top], target, options, cancel);
+                    Fit f = Evaluate(refined, branch[top], target, options);
                     if (f.Cost < bestCost)
                     {
                         bestCost = f.Cost;
                         best = Snapshot(refined, branch[top], f, target);
                     }
-                    Publish(report, best, options.Generations, options, run);
+                    if (f.Relative < 1e8) KeepCandidate(candidates, f.Cost, Snapshot(refined, branch[top], f, target));
+                    if (best != null) convergence.Add(best.RmsError);
+                    Publish(report, best, options.Generations, options, run, candidates, convergence);
                 }
             }
+            if (best != null) { best.Candidates = CandidateCopies(candidates); best.Convergence = new List<double>(convergence); }
             return best;
+        }
+
+        static void KeepCandidate(List<KeyValuePair<double, PathResult>> candidates, double cost, PathResult result)
+        {
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                Linkage a = candidates[i].Value.Model, b = result.Model;
+                double distance = Math.Abs(a.D - b.D) / Math.Max(1, b.D) + Math.Abs(a.R2 - b.R2) / Math.Max(1, b.R2) +
+                    Math.Abs(a.R3 - b.R3) / Math.Max(1, b.R3) + Math.Abs(a.R4 - b.R4) / Math.Max(1, b.R4) +
+                    Math.Abs(a.P - b.P) / Math.Max(1, b.P) + Math.Abs(Math.IEEERemainder(a.Delta - b.Delta, 2 * Math.PI));
+                if (a.Branch == b.Branch && distance < 0.05)
+                {
+                    if (cost >= candidates[i].Key) return;
+                    candidates.RemoveAt(i); break;
+                }
+            }
+            candidates.Add(new KeyValuePair<double, PathResult>(cost, result));
+            candidates.Sort((a, b) => a.Key.CompareTo(b.Key));
+            if (candidates.Count > 5) candidates.RemoveAt(candidates.Count - 1);
+        }
+
+        static List<PathResult> CandidateCopies(List<KeyValuePair<double, PathResult>> candidates)
+        {
+            List<PathResult> copy = new List<PathResult>();
+            foreach (KeyValuePair<double, PathResult> c in candidates) copy.Add(c.Value);
+            return copy;
         }
 
         static PathResult Snapshot(double[] g, int branch, Fit fit, Target target)
@@ -316,27 +441,37 @@ namespace FourBar
                 Model = Build(g, branch, fit, target),
                 RelativeError = fit.Relative,
                 RmsError = fit.Relative * Math.Sqrt(target.SumSq / Samples),
-                MinTransDeg = fit.MinTrans
+                MaxError = fit.MaxError, MinTransDeg = fit.MinTrans, Violations = fit.Violations
             };
         }
 
-        static void Publish(Action<PathResult> report, PathResult best, int generation, PathOptions options, int run)
+        internal static PathResult EvaluateShapeForTest(Linkage m, PointF[] points, PathOptions options)
+        {
+            Target target = new Target(points);
+            double[] shape = { m.D / m.R2, m.R3 / m.R2, m.R4 / m.R2, m.P * Math.Cos(m.Delta) / m.R2, m.P * Math.Sin(m.Delta) / m.R2 };
+            Fit fit = Evaluate(shape, m.Branch, target, options);
+            return fit.Relative < 1e8 ? Snapshot(shape, m.Branch, fit, target) : null;
+        }
+
+        static void Publish(Action<PathResult> report, PathResult best, int generation, PathOptions options, int run,
+                            List<KeyValuePair<double, PathResult>> candidates, List<double> convergence)
         {
             if (report == null || best == null) return;
             report(new PathResult
             {
-                Model = best.Model.Clone(), RmsError = best.RmsError, RelativeError = best.RelativeError, MinTransDeg = best.MinTransDeg,
-                Generation = generation, Generations = options.Generations, Run = run + 1, Runs = options.Runs
+                Model = best.Model.Clone(), RmsError = best.RmsError, MaxError = best.MaxError, RelativeError = best.RelativeError, MinTransDeg = best.MinTransDeg, Violations = best.Violations,
+                Generation = generation, Generations = options.Generations, Run = run + 1, Runs = options.Runs,
+                Candidates = CandidateCopies(candidates), Convergence = new List<double>(convergence)
             });
         }
 
         /// <summary>Nelder-Mead downhill simplex: reflect the worst corner of a small simplex until it collapses on a minimum.</summary>
-        static double[] NelderMead(double[] start, int branch, Target target, double minTrans, CancellationToken cancel)
+        static double[] NelderMead(double[] start, int branch, Target target, PathOptions options, CancellationToken cancel)
         {
             Func<double[], double> cost = g =>
             {
                 for (int k = 0; k < Dim; k++) if (g[k] < Low[k] || g[k] > High[k]) return 1e9;
-                return Evaluate(g, branch, target, minTrans).Cost;
+                return Evaluate(g, branch, target, options).Cost;
             };
             double[][] s = new double[Dim + 1][];
             double[] value = new double[Dim + 1];
