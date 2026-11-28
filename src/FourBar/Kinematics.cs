@@ -28,6 +28,17 @@ namespace FourBar
         public double P = 60, Delta = 0.35;                  // coupler point distance from A and angle from AB (rad)
         public int Branch = 1;                               // +1 open / -1 crossed assembly
         public double Ox, Oy, Phi;                          // where O2 sits in the drawing plane and the angle (rad) of the ground line
+        DynamicsParameters dynamics;
+        public DynamicsParameters Dynamics
+        {
+            get
+            {
+                if (dynamics == null) dynamics = DynamicsParameters.Defaults(this);
+                dynamics.Crank.UpdateAuto(R2); dynamics.Coupler.UpdateAuto(R3); dynamics.Rocker.UpdateAuto(R4);
+                return dynamics;
+            }
+            set { dynamics = value; }
+        }
 
         /// <summary>Linkage frame (O2 at the origin, O4 on the x axis) to the drawing plane.</summary>
         public void ToWorld(double x, double y, out double wx, out double wy)
@@ -45,7 +56,7 @@ namespace FourBar
 
         public Linkage Clone()
         {
-            return new Linkage { D = D, R2 = R2, R3 = R3, R4 = R4, P = P, Delta = Delta, Branch = Branch, Ox = Ox, Oy = Oy, Phi = Phi };
+            return new Linkage { D = D, R2 = R2, R3 = R3, R4 = R4, P = P, Delta = Delta, Branch = Branch, Ox = Ox, Oy = Oy, Phi = Phi, dynamics = dynamics == null ? null : dynamics.Clone() };
         }
 
         /// <summary>Grashof classification (which link is the shortest decides the type).</summary>

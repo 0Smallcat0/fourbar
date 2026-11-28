@@ -4,6 +4,7 @@ using System.Drawing;
 using System.IO;
 using System.Text;
 using System.Threading;
+using System.Windows.Forms;
 
 namespace FourBar
 {
@@ -37,6 +38,7 @@ namespace FourBar
                 LoopClosure(log, check);
                 Derivatives(log, check);
             });
+            Section(log, check, "inverse dynamics", () => DynamicsChecks(check));
             Section(log, check, "classification and range of motion", () => Classification(log, check));
             Section(log, check, "function synthesis", () => FunctionSynthesis(log, check));
             Section(log, check, "path synthesis", () => PathSearch(log, check));
@@ -83,6 +85,123 @@ namespace FourBar
         }
 
         static Linkage Sample() { return new Linkage { D = 100, R2 = 40, R3 = 90, R4 = 70 }; }
+
+        static void DynamicsChecks(Action<string, bool> check)
+        {
+            Linkage m = Sample(); m.Phi = 0.4;
+            DynamicsParameters d = DynamicsParameters.Defaults(m);
+            d.Crank.Mass = d.Coupler.Mass = d.Rocker.Mass = 0;
+            d.Crank.Inertia = d.Coupler.Inertia = d.Rocker.Inertia = 0;
+            d.Gravity = false; d.ForceX = 13; d.ForceY = -21;
+            double q = 0.8, h = 1e-6;
+            DynamicsResult r = Dynamics.Solve(m, d, q, 0);
+            Pose left = m.Solve(q - h), right = m.Solve(q + h);
+            double x1, y1, x2, y2;
+            m.ToWorld(left.Px, left.Py, out x1, out y1);
+            m.ToWorld(right.Px, right.Py, out x2, out y2);
+            // Virtual work: the input torque balances F dot dP/dq, converting mm to m.
+            double expected = -(d.ForceX * (x2 - x1) + d.ForceY * (y2 - y1)) / (2 * h * 1000);
+            check("static torque balances external-force virtual work", r.Valid && Math.Abs(r.InputTorque - expected) < 1e-7);
+            d.WindowEnabled = true;
+            DynamicsResult full = Dynamics.Solve(m, d, q, 0);
+            check("a 0 to 360 degree load window covers the whole cycle", full.Valid && Math.Abs(full.InputTorque - expected) < 1e-7);
+            check("unassemblable positions return no dynamics result", !Dynamics.Solve(new Linkage { D = 100, R2 = 10, R3 = 20, R4 = 20 }, d, q, 0).Valid);
+            m.Dynamics.Payload = 2.5; m.Dynamics.Coupler.Auto = false; m.Dynamics.Coupler.Offset = 0.7;
+            Linkage copy = DesignStore.Parse(DesignStore.Serialize(m));
+            check("dynamics parameters survive design serialization and cloning", copy.Dynamics.Payload == 2.5 && copy.Clone().Dynamics.Coupler.Offset == 0.7);
+            Linkage old = DesignStore.Parse("d=100\nr2=40\nr3=90\nr4=70\n");
+            old.R2 = 80;
+            check("automatic mass properties follow edited link lengths", old.Dynamics.Crank.Distance == 40 && Math.Abs(old.Dynamics.Crank.Inertia - 0.08 * 0.08 / 12) < 1e-12);
+            old.Dynamics.Crank.Offset = 1;
+            check("automatic slender bar centre remains on the link", old.Dynamics.Crank.Offset == 0);
+            bool rejected = false;
+            try { DesignStore.Parse("d=100\nr2=40\nr3=90\nr4=70\ndynfx=1000000\n"); } catch (FormatException) { rejected = true; }
+            check("out-of-range dynamics values are rejected on import", rejected);
+            check("non-finite dynamics results are rejected", !Dynamics.Solve(m, m.Dynamics, q, 1e200).Valid);
+            Linkage uiModel = Sample();
+            int edits = 0;
+            using (DynamicsForm form = new DynamicsForm(uiModel, null, source => edits++))
+            {
+                Control[] boxes = form.Controls.Find("Mass (kg)", true);
+                NumericUpDown massBox = (NumericUpDown)boxes[0]; massBox.Value = 2;
+                check("dynamics input updates mass and automatic inertia", edits == 1 && uiModel.Dynamics.Crank.Mass == 2 && Math.Abs(uiModel.Dynamics.Crank.Inertia - 2 * Math.Pow(uiModel.R2 / 1000, 2) / 12) < 1e-12);
+            }
+            string[] rows = DynamicsCycle.Csv(m).TrimEnd().Split('\n');
+            check("dynamics CSV has a full revolution and consistent columns", rows.Length == 362 && Array.TrueForAll(rows, row => row.Split(',').Length == 14));
+            string[] invalidRows = DynamicsCycle.Csv(new Linkage { D = 100, R2 = 10, R3 = 20, R4 = 20 }).TrimEnd().Split('\n');
+            check("invalid dynamics CSV rows contain no fabricated forces", invalidRows[1].Split(',').Length == 14 && invalidRows[1].EndsWith(",invalid") && invalidRows[1].StartsWith("0,,,,"));
+            DynamicEnergyChecks(check);
+        }
+
+        // Independent finite differences of positions and energies; no acceleration coefficients or force equations are reused.
+        static void DynamicEnergyChecks(Action<string, bool> check)
+        {
+            Linkage m = Sample(); m.Phi = 0.6;
+            DynamicsParameters d = DynamicsParameters.Defaults(m);
+            d.Crank.Mass = 0.7; d.Coupler.Mass = 1.2; d.Rocker.Mass = 0.9;
+            d.Crank.Auto = d.Coupler.Auto = d.Rocker.Auto = false;
+            d.Crank.Offset = 0.2; d.Coupler.Offset = -0.3; d.Rocker.Offset = 0.1;
+            d.Payload = 0.4; d.ForceX = 7; d.ForceY = -11; d.LoadTorque = 0.15;
+            double omega = 3.2, alpha = 0.8, h = 1e-4, worstPower = 0, worstForce = 0;
+            for (int i = 0; i < 36; i++)
+            {
+                double q = (i + 0.31) * 2 * Math.PI / 36;
+                DynamicsResult r = Dynamics.Solve(m, d, q, omega, alpha);
+                if (!r.Valid) { worstPower = worstForce = double.PositiveInfinity; break; }
+                // q(t +/- h) includes crank acceleration. Energy uses numerical position velocities.
+                double qm = q - omega * h + alpha * h * h / 2, qp = q + omega * h + alpha * h * h / 2;
+                double[] mid = MassCoordinates(m, d, q), minus = MassCoordinates(m, d, qm), plus = MassCoordinates(m, d, qp);
+                double[] masses = { d.Crank.Mass, d.Coupler.Mass, d.Rocker.Mass, d.Payload };
+                double fx = d.ForceX, fy = d.ForceY - 9.80665 * (masses[0] + masses[1] + masses[2] + masses[3]);
+                for (int j = 0; j < 4; j++)
+                {
+                    fx -= masses[j] * (plus[2 * j] - 2 * mid[2 * j] + minus[2 * j]) / (h * h);
+                    fy -= masses[j] * (plus[2 * j + 1] - 2 * mid[2 * j + 1] + minus[2 * j + 1]) / (h * h);
+                }
+                worstForce = Math.Max(worstForce, Math.Max(Math.Abs(fx - r.ShakingX), Math.Abs(fy - r.ShakingY)));
+                double eMinus = MechanicalEnergy(m, d, qm, omega - alpha * h), ePlus = MechanicalEnergy(m, d, qp, omega + alpha * h);
+                double pPower = d.ForceX * (plus[6] - minus[6]) / (2 * h) + d.ForceY * (plus[7] - minus[7]) / (2 * h);
+                double rockerRate = Math.IEEERemainder(m.Solve(qp).Theta4 - m.Solve(qm).Theta4, 2 * Math.PI) / (2 * h);
+                double balance = r.InputTorque * omega + pPower + d.LoadTorque * rockerRate - (ePlus - eMinus) / (2 * h);
+                worstPower = Math.Max(worstPower, Math.Abs(balance));
+            }
+            check("dynamic shaking force agrees with differentiated mass positions", worstForce < 0.001);
+            check("dynamic power agrees with differentiated mechanical energy", worstPower < 0.001);
+        }
+
+        static double[] MassCoordinates(Linkage m, DynamicsParameters d, double q)
+        {
+            Pose p = m.Solve(q);
+            LinkMass[] links = { d.Crank, d.Coupler, d.Rocker };
+            double[] x = { 0, p.Ax, m.D }, y = { 0, p.Ay, 0 }, angle = { q, p.Theta3, p.Theta4 };
+            double[] result = new double[8];
+            for (int i = 0; i < 3; i++)
+            {
+                double wx, wy;
+                m.ToWorld(x[i] + links[i].Distance * Math.Cos(angle[i] + links[i].Offset), y[i] + links[i].Distance * Math.Sin(angle[i] + links[i].Offset), out wx, out wy);
+                result[2 * i] = wx / 1000; result[2 * i + 1] = wy / 1000;
+            }
+            double px, py; m.ToWorld(p.Px, p.Py, out px, out py);
+            result[6] = px / 1000; result[7] = py / 1000;
+            return result;
+        }
+
+        static double MechanicalEnergy(Linkage m, DynamicsParameters d, double q, double omega)
+        {
+            const double h = 1e-5;
+            double[] c = MassCoordinates(m, d, q), a = MassCoordinates(m, d, q - h), b = MassCoordinates(m, d, q + h);
+            double[] masses = { d.Crank.Mass, d.Coupler.Mass, d.Rocker.Mass, d.Payload };
+            double energy = 0;
+            for (int i = 0; i < 4; i++)
+            {
+                double vx = (b[2 * i] - a[2 * i]) * omega / (2 * h), vy = (b[2 * i + 1] - a[2 * i + 1]) * omega / (2 * h);
+                energy += masses[i] * (0.5 * (vx * vx + vy * vy) + 9.80665 * c[2 * i + 1]);
+            }
+            Pose left = m.Solve(q - h), right = m.Solve(q + h);
+            double w3 = Math.IEEERemainder(right.Theta3 - left.Theta3, 2 * Math.PI) * omega / (2 * h);
+            double w4 = Math.IEEERemainder(right.Theta4 - left.Theta4, 2 * Math.PI) * omega / (2 * h);
+            return energy + 0.5 * (d.Crank.Inertia * omega * omega + d.Coupler.Inertia * w3 * w3 + d.Rocker.Inertia * w4 * w4);
+        }
 
         // loop closure and geometric link lengths on random Grashof and non-Grashof linkages
         static void LoopClosure(StringBuilder log, Action<string, bool> check)

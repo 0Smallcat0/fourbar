@@ -12,6 +12,7 @@ namespace FourBar
     /// </summary>
     public class MechanismView
     {
+        public bool ShowForces;
         public Linkage Model;
         public bool ShowTrace = true, ShowGrid = true, ShowLabels = true;
         public PointF[] Target;                      // optional target path (world coordinates), drawn closed and dashed
@@ -192,6 +193,16 @@ namespace FourBar
                     using (Pen op = new Pen(Color.Gray, LineScale) { DashStyle = DashStyle.Dot }) { g.DrawLine(op, a, p); g.DrawLine(op, b, p); }
                     foreach (PointF j in new[] { o2, o4, a, b }) Joint(g, j, Brushes.White);
                     Joint(g, p, Brushes.Magenta);
+                    if (ShowForces)
+                    {
+                        DynamicsResult force = Dynamics.Solve(Model, Model.Dynamics, theta2, Model.Dynamics.Rpm * 2 * Math.PI / 60);
+                        if (force.Valid)
+                        {
+                            double max = Math.Max(1e-12, Math.Max(Math.Max(Math.Sqrt(force.O2X * force.O2X + force.O2Y * force.O2Y), Math.Sqrt(force.AX * force.AX + force.AY * force.AY)), Math.Max(Math.Sqrt(force.BX * force.BX + force.BY * force.BY), Math.Sqrt(force.O4X * force.O4X + force.O4Y * force.O4Y))));
+                            ForceArrow(g, o2, force.O2X, force.O2Y, max); ForceArrow(g, a, force.AX, force.AY, max);
+                            ForceArrow(g, b, force.BX, force.BY, max); ForceArrow(g, o4, force.O4X, force.O4Y, max);
+                        }
+                    }
                     if (ShowLabels)
                     {
                         g.DrawString("O2", f, Brushes.Black, o2.X - 9, o2.Y + 24 * LineScale);
@@ -216,6 +227,12 @@ namespace FourBar
         void DrawLink(Graphics g, Color c, PointF from, PointF to)
         {
             using (Pen pen = new Pen(c, 6 * LineScale) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawLine(pen, from, to);
+        }
+
+        void ForceArrow(Graphics g, PointF from, double x, double y, double max)
+        {
+            using (Pen pen = new Pen(Color.DarkViolet, 2 * LineScale) { EndCap = LineCap.ArrowAnchor })
+                g.DrawLine(pen, from, new PointF(from.X + (float)(x / max * 70), from.Y - (float)(y / max * 70)));
         }
 
         void Joint(Graphics g, PointF c, Brush fill)

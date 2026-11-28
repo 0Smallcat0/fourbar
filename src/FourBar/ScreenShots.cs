@@ -20,6 +20,7 @@ namespace FourBar
             using (MainForm f = new MainForm()) Save(f, folder, "main.png");
 
             Linkage sample = new Linkage();
+            using (DynamicsForm f = new DynamicsForm(sample, null)) Save(f, folder, "dynamics.png");
             using (LibraryForm f = Samples.Library(sample)) Save(f, folder, "library.png");
 
             PointF[] target = PathSynthesis.Prepare(PathSynthesis.Shape(PathSynthesis.ShapeNames[0]));

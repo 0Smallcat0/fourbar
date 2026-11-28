@@ -22,6 +22,18 @@ namespace FourBar
             add("d", m.D); add("r2", m.R2); add("r3", m.R3); add("r4", m.R4);
             add("p", m.P); add("delta", m.Delta); add("branch", m.Branch);
             add("ox", m.Ox); add("oy", m.Oy); add("phi", m.Phi);
+            DynamicsParameters d = m.Dynamics;
+            LinkMass[] links = { d.Crank, d.Coupler, d.Rocker };
+            for (int i = 0; i < links.Length; i++)
+            {
+                string prefix = "dyn" + (i + 2);
+                add(prefix + "mass", links[i].Mass); add(prefix + "distance", links[i].Distance);
+                add(prefix + "offset", links[i].Offset); add(prefix + "inertia", links[i].Inertia);
+                add(prefix + "auto", links[i].Auto ? 1 : 0);
+            }
+            add("dynpayload", d.Payload); add("dynfx", d.ForceX); add("dynfy", d.ForceY); add("dyntorque", d.LoadTorque);
+            add("dynrpm", d.Rpm); add("dyngravity", d.Gravity ? 1 : 0); add("dynwindow", d.WindowEnabled ? 1 : 0);
+            add("dynstart", d.WindowStartDeg); add("dynend", d.WindowEndDeg);
             return sb.ToString();
         }
 
@@ -30,6 +42,7 @@ namespace FourBar
         {
             Linkage m = new Linkage();
             HashSet<string> seen = new HashSet<string>();
+            Dictionary<string, double> dynamics = new Dictionary<string, double>();
             int number = 0;
             foreach (string raw in text.Split('\n'))
             {
@@ -53,13 +66,41 @@ namespace FourBar
                     case "ox": m.Ox = v; break;
                     case "oy": m.Oy = v; break;
                     case "phi": m.Phi = v; break;
-                    default: continue;
+                    default: if (key.StartsWith("dyn", StringComparison.Ordinal)) dynamics[key] = v; continue;
                 }
                 seen.Add(key);
             }
             foreach (string key in new[] { "d", "r2", "r3", "r4" })
                 if (!seen.Contains(key)) throw new FormatException(Loc.F("The file has no value for {0}.", key));
             Validate(m);
+            DynamicsParameters d = m.Dynamics;
+            LinkMass[] links = { d.Crank, d.Coupler, d.Rocker };
+            for (int i = 0; i < links.Length; i++)
+            {
+                string prefix = "dyn" + (i + 2); double v;
+                if (dynamics.TryGetValue(prefix + "mass", out v)) links[i].Mass = v;
+                if (dynamics.TryGetValue(prefix + "distance", out v)) links[i].Distance = v;
+                if (dynamics.TryGetValue(prefix + "offset", out v)) links[i].Offset = v;
+                if (dynamics.TryGetValue(prefix + "inertia", out v)) links[i].Inertia = v;
+                // Files written before the auto flag existed stored explicit mass properties.
+                if (dynamics.TryGetValue(prefix + "auto", out v)) links[i].Auto = v != 0;
+                else if (dynamics.ContainsKey(prefix + "distance") || dynamics.ContainsKey(prefix + "inertia")) links[i].Auto = false;
+            }
+            double value;
+            if (dynamics.TryGetValue("dynpayload", out value)) d.Payload = value;
+            if (dynamics.TryGetValue("dynfx", out value)) d.ForceX = value;
+            if (dynamics.TryGetValue("dynfy", out value)) d.ForceY = value;
+            if (dynamics.TryGetValue("dyntorque", out value)) d.LoadTorque = value;
+            if (dynamics.TryGetValue("dynrpm", out value)) d.Rpm = value;
+            if (dynamics.TryGetValue("dyngravity", out value)) d.Gravity = value != 0;
+            if (dynamics.TryGetValue("dynwindow", out value)) d.WindowEnabled = value != 0;
+            if (dynamics.TryGetValue("dynstart", out value)) d.WindowStartDeg = value;
+            if (dynamics.TryGetValue("dynend", out value)) d.WindowEndDeg = value;
+            foreach (LinkMass link in links)
+                if (link.Mass < 0 || link.Mass > 100000 || link.Distance < 0 || link.Distance > 100000 || link.Inertia < 0 || link.Inertia > 1000000 || Math.Abs(link.Offset) > 20 * Math.PI)
+                    throw new FormatException(Loc.T("Dynamics parameters are outside the allowed range."));
+            if (d.Payload < 0 || d.Payload > 100000 || Math.Abs(d.ForceX) > 100000 || Math.Abs(d.ForceY) > 100000 || Math.Abs(d.LoadTorque) > 100000 || Math.Abs(d.Rpm) > 100000 || Math.Abs(d.WindowStartDeg) > 3600 || Math.Abs(d.WindowEndDeg) > 3600)
+                throw new FormatException(Loc.T("Dynamics parameters are outside the allowed range."));
             return m;
         }
 

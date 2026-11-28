@@ -24,6 +24,7 @@ namespace FourBar
                 check("the names come back sorted", names.SequenceEqual(names.OrderBy(n => n, StringComparer.OrdinalIgnoreCase)));
 
                 Linkage m = new Linkage { D = 101.25, R2 = 39.5, R3 = 90.125, R4 = 70, P = 55.5, Delta = -0.7, Branch = -1, Ox = 3, Oy = -4, Phi = 1.25 };
+                m.Dynamics.Payload = 2.5; m.Dynamics.Coupler.Auto = false; m.Dynamics.Coupler.Offset = 0.7;
                 db.Save("my design", m);
                 check("a saved design comes back with every value", DesignStore.Serialize(db.Get("my design")) == DesignStore.Serialize(m));
                 check("a name that does not exist gives null", db.Get("no such design") == null && !db.Exists("no such design"));
@@ -89,6 +90,24 @@ namespace FourBar
                         check("opening an older database preserves its extra table and data", Convert.ToInt32(cmd.ExecuteScalar()) == 64 && DesignStore.Serialize(legacy.Get("legacy design")) == DesignStore.Serialize(m));
                     }
                 }
+
+                string oldFile = Path.Combine(folder, "old-schema.db");
+                using (SqliteConnection c = new SqliteConnection("Data Source=" + oldFile + ";Pooling=False"))
+                {
+                    c.Open();
+                    using (SqliteCommand cmd = c.CreateCommand())
+                    {
+                        cmd.CommandText = "CREATE TABLE designs (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE COLLATE NOCASE, d REAL NOT NULL, r2 REAL NOT NULL, r3 REAL NOT NULL, r4 REAL NOT NULL, p REAL NOT NULL, delta REAL NOT NULL, branch INTEGER NOT NULL, ox REAL NOT NULL, oy REAL NOT NULL, phi REAL NOT NULL, saved TEXT NOT NULL);" +
+                            "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL); INSERT INTO meta VALUES ('seeded','yes');" +
+                            "INSERT INTO designs (name,d,r2,r3,r4,p,delta,branch,ox,oy,phi,saved) VALUES ('old',100,40,90,70,60,0,1,0,0,0,'old');";
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+                DesignDb migrated = new DesignDb(oldFile);
+                Linkage oldDesign = migrated.Get("old");
+                check("old database schema migrates without losing designs and gains default dynamics", oldDesign.R2 == 40 && oldDesign.Dynamics.Crank.Mass == 1 && oldDesign.Dynamics.Rpm == 60);
+                oldDesign.Dynamics.Payload = 3; migrated.Save("old", oldDesign);
+                check("migrated database persists dynamics", new DesignDb(oldFile).Get("old").Dynamics.Payload == 3);
 
                 check("the program's own database lies in %APPDATA%, not in the program folder (works when that is read-only)",
                     DesignDb.DefaultPath.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), StringComparison.OrdinalIgnoreCase)

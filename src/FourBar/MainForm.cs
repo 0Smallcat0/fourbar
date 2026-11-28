@@ -34,6 +34,7 @@ namespace FourBar
         TrackBar tbD, tbR2, tbR3, tbR4, tbP, tbDelta;
         PointF[] target;                       // path from the path synthesis, drawn dashed
         PrintDocument report;
+        DynamicsForm dynamicsForm;
 
         // undo and redo: a drag, or a run of edits of one number box, is one step
         readonly History history = new History();
@@ -96,6 +97,7 @@ namespace FourBar
             }
 
             ToolStripMenuItem tools = new ToolStripMenuItem(Loc.T("&Tools"));
+            tools.DropDownItems.Add(Item(Loc.T("&Inverse dynamics..."), Keys.None, (s, e) => OpenDynamics()));
             tools.DropDownItems.Add(Item(Loc.T("&Path synthesis (draw a path)..."), Keys.Control | Keys.D, OpenPathSynthesis));
             tools.DropDownItems.Add(Item(Loc.T("&Function synthesis (3 precision points)..."), Keys.Control | Keys.M, OpenSynthesis));
             tools.DropDownItems.Add(Item(Loc.T("&Compare with a design file..."), Keys.Control | Keys.K, CompareWithFile));
@@ -216,6 +218,7 @@ namespace FourBar
         internal void SetLanguage(bool chinese)
         {
             if (Loc.Chinese == chinese) return;
+            CloseDynamics();
             bool trace = chkTrace.Checked, grid = chkGrid.Checked, targetOn = chkTarget.Checked;
             int speed = tbSpeed.Value;
             bool playing = timer.Enabled;
@@ -305,6 +308,7 @@ namespace FourBar
             canvas.Theta2 = theta2;
             canvas.Invalidate();
             foreach (PlotPanel p in plots) { p.Theta2 = theta2; p.Invalidate(); }
+            if (dynamicsForm != null) dynamicsForm.Panel.SetAngle(theta2);
             UpdateStatus();
         }
 
@@ -330,6 +334,7 @@ namespace FourBar
         /// <param name="key">English key of a name the program made up (translated again when the language changes); null for a name the user chose.</param>
         public void LoadModel(Linkage m, string name, PointF[] path = null, string key = null)
         {
+            CloseDynamics();
             if (!restoring)
             {
                 DesignState incoming = new DesignState { Model = m, Name = name, Key = key, Target = path };
@@ -394,6 +399,7 @@ namespace FourBar
         /// <summary>Put a remembered design back; the crank angle and the view stay as they are.</summary>
         void Restore(DesignState s)
         {
+            CloseDynamics();
             restoring = true;
             try
             {
@@ -434,6 +440,7 @@ namespace FourBar
         {
             if (!model.Solve(theta2).Valid) theta2 = FirstValidAngle(theta2);
             canvas.Theta2 = theta2;
+            if (dynamicsForm != null) dynamicsForm.Panel.SetAngle(theta2);
             canvas.Rebuild();
             RefreshAnalysis();
         }
@@ -441,6 +448,7 @@ namespace FourBar
         /// <summary>Charts, text and status bar; the canvas is left alone (used while a joint is dragged).</summary>
         void RefreshAnalysis()
         {
+            if (dynamicsForm != null) dynamicsForm.Panel.Rebuild();
             foreach (PlotPanel p in plots) { p.Theta2 = theta2; p.Rebuild(); }
             SyncAngleControls();
             Summary s = Analysis.Analyze(model, 720);
@@ -458,6 +466,18 @@ namespace FourBar
         }
 
         static double Deg(double r) { return r * 180 / Math.PI; }
+
+        void OpenDynamics()
+        {
+            if (dynamicsForm != null) { dynamicsForm.Activate(); return; }
+            dynamicsForm = new DynamicsForm(model, () => canvas.Invalidate(), BeginEdit);
+            dynamicsForm.Panel.VectorsChanged += value => { canvas.View.ShowForces = value; canvas.Invalidate(); };
+            dynamicsForm.FormClosed += (s, e) => { dynamicsForm = null; canvas.View.ShowForces = false; canvas.Invalidate(); };
+            dynamicsForm.Panel.SetAngle(theta2);
+            dynamicsForm.Show(this);
+        }
+
+        void CloseDynamics() { if (dynamicsForm != null) dynamicsForm.Close(); }
 
         // ---------------------------------------------------------------- motion
         void TogglePlay()
@@ -477,10 +497,16 @@ namespace FourBar
         void Timer_Tick(object sender, EventArgs e)
         {
             if (canvas.DraggingJoint) return;
-            double step = tbSpeed.Value * Math.PI / 180 * timer.Interval / 1000.0 * dir;
+            double step = (dynamicsForm == null ? tbSpeed.Value * Math.PI / 180 : model.Dynamics.Rpm * 2 * Math.PI / 60) * timer.Interval / 1000.0 * dir;
             double next = theta2 + step;
             double nn = next % (2 * Math.PI); if (nn < 0) nn += 2 * Math.PI;
-            if (model.Solve(nn).Valid) SetAngle(next);
+            // Check intermediate positions as well: a large step must not jump across an unassemblable interval.
+            int samples = Math.Max(1, (int)Math.Ceiling(Math.Min(Math.Abs(step), 2 * Math.PI) * 180 / Math.PI));
+            double checkedStep = Math.Sign(step) * Math.Min(Math.Abs(step), 2 * Math.PI);
+            bool valid = true;
+            for (int i = 1; i <= samples; i++)
+                if (!model.Solve(theta2 + checkedStep * i / samples).Valid) { valid = false; break; }
+            if (valid && model.Solve(nn).Valid) SetAngle(next);
             else dir = -dir;                       // limited rocker range: bounce back at the dead point
         }
 

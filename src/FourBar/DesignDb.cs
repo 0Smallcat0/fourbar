@@ -52,6 +52,11 @@ namespace FourBar
                        "d REAL NOT NULL, r2 REAL NOT NULL, r3 REAL NOT NULL, r4 REAL NOT NULL, p REAL NOT NULL, delta REAL NOT NULL, " +
                        "branch INTEGER NOT NULL, ox REAL NOT NULL, oy REAL NOT NULL, phi REAL NOT NULL, saved TEXT NOT NULL)");
                 Run(c, "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+                if (!HasDesignText(c))
+                {
+                    try { Run(c, "ALTER TABLE designs ADD COLUMN design_text TEXT NOT NULL DEFAULT ''"); }
+                    catch (SqliteException) { if (!HasDesignText(c)) throw; } // another process may have migrated it
+                }
                 using (SqliteTransaction t = c.BeginTransaction())
                 {
                     if (Scalar(c, t, "SELECT value FROM meta WHERE key = @k", "@k", "seeded") == null)
@@ -81,6 +86,17 @@ namespace FourBar
         static void Run(SqliteConnection c, string sql)
         {
             using (SqliteCommand cmd = c.CreateCommand()) { cmd.CommandText = sql; cmd.ExecuteNonQuery(); }
+        }
+
+        static bool HasDesignText(SqliteConnection c)
+        {
+            using (SqliteCommand columns = c.CreateCommand())
+            {
+                columns.CommandText = "PRAGMA table_info(designs)";
+                using (SqliteDataReader reader = columns.ExecuteReader())
+                    while (reader.Read()) if (reader.GetString(1) == "design_text") return true;
+            }
+            return false;
         }
 
         static object Scalar(SqliteConnection c, SqliteTransaction t, string sql, string name, object value)
@@ -120,7 +136,7 @@ namespace FourBar
             using (SqliteConnection c = Open())
             using (SqliteCommand cmd = c.CreateCommand())
             {
-                cmd.CommandText = "SELECT d, r2, r3, r4, p, delta, branch, ox, oy, phi FROM designs WHERE name = @n";
+                cmd.CommandText = "SELECT d, r2, r3, r4, p, delta, branch, ox, oy, phi, design_text FROM designs WHERE name = @n";
                 cmd.Parameters.AddWithValue("@n", name);
                 using (SqliteDataReader r = cmd.ExecuteReader())
                 {
@@ -131,6 +147,7 @@ namespace FourBar
                         Delta = r.GetDouble(5), Branch = r.GetInt32(6) < 0 ? -1 : 1, Ox = r.GetDouble(7), Oy = r.GetDouble(8), Phi = r.GetDouble(9)
                     };
                     DesignStore.Validate(m);
+                    if (!string.IsNullOrEmpty(r.GetString(10))) m.Dynamics = DesignStore.Parse(r.GetString(10)).Dynamics;
                     return m;
                 }
             }
@@ -147,10 +164,10 @@ namespace FourBar
             using (SqliteCommand cmd = c.CreateCommand())
             {
                 cmd.Transaction = t;
-                cmd.CommandText = "INSERT INTO designs (name, d, r2, r3, r4, p, delta, branch, ox, oy, phi, saved) " +
-                                  "VALUES (@n, @d, @r2, @r3, @r4, @p, @delta, @branch, @ox, @oy, @phi, @saved) " +
+                cmd.CommandText = "INSERT INTO designs (name, d, r2, r3, r4, p, delta, branch, ox, oy, phi, saved, design_text) " +
+                                  "VALUES (@n, @d, @r2, @r3, @r4, @p, @delta, @branch, @ox, @oy, @phi, @saved, @text) " +
                                   "ON CONFLICT(name) DO UPDATE SET d = @d, r2 = @r2, r3 = @r3, r4 = @r4, p = @p, delta = @delta, " +
-                                  "branch = @branch, ox = @ox, oy = @oy, phi = @phi, saved = @saved";
+                                  "branch = @branch, ox = @ox, oy = @oy, phi = @phi, saved = @saved, design_text = @text";
                 cmd.Parameters.AddWithValue("@n", name);
                 cmd.Parameters.AddWithValue("@d", m.D); cmd.Parameters.AddWithValue("@r2", m.R2);
                 cmd.Parameters.AddWithValue("@r3", m.R3); cmd.Parameters.AddWithValue("@r4", m.R4);
@@ -159,6 +176,7 @@ namespace FourBar
                 cmd.Parameters.AddWithValue("@ox", m.Ox); cmd.Parameters.AddWithValue("@oy", m.Oy);
                 cmd.Parameters.AddWithValue("@phi", m.Phi);
                 cmd.Parameters.AddWithValue("@saved", DateTime.Now.ToString("s", CultureInfo.InvariantCulture));
+                cmd.Parameters.AddWithValue("@text", DesignStore.Serialize(m));
                 cmd.ExecuteNonQuery();
             }
         }

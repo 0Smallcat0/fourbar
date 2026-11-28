@@ -9,6 +9,11 @@ namespace FourBar
         static int Main(string[] args)
         {
             Headless.Enabled = args.Length > 0 && (args[0] == "--selftest" || args[0] == "--shot" || args[0] == "--export");
+            if (Headless.Enabled)
+            {
+                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+                Application.ThreadException += (s, e) => { Console.Error.WriteLine(e.Exception); Environment.Exit(1); };
+            }
             // A hung automation run must terminate even if the UI thread is blocked.
             using System.Threading.Timer watchdog = Headless.Enabled
                 ? new System.Threading.Timer(_ => { Console.Error.WriteLine("Headless run exceeded its 10 minute timeout."); Environment.Exit(124); }, null, TimeSpan.FromMinutes(10), System.Threading.Timeout.InfiniteTimeSpan)
