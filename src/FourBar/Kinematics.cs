@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 
 namespace FourBar
 {
@@ -30,6 +31,9 @@ namespace FourBar
         public double Ox, Oy, Phi;                          // where O2 sits in the drawing plane and the angle (rad) of the ground line
         DynamicsParameters dynamics;
         MotorParameters motor;
+        RequirementLimits requirements;
+        public PointF[] TargetPath;
+        public RequirementLimits Requirements { get { return requirements ?? (requirements = new RequirementLimits()); } set { requirements = value; } }
         public MotorParameters Motor { get { return motor ?? (motor = new MotorParameters()); } set { motor = value; } }
         public DynamicsParameters Dynamics
         {
@@ -58,7 +62,7 @@ namespace FourBar
 
         public Linkage Clone()
         {
-            return new Linkage { D = D, R2 = R2, R3 = R3, R4 = R4, P = P, Delta = Delta, Branch = Branch, Ox = Ox, Oy = Oy, Phi = Phi, dynamics = dynamics == null ? null : dynamics.Clone(), motor = motor == null ? null : motor.Clone() };
+            return new Linkage { D = D, R2 = R2, R3 = R3, R4 = R4, P = P, Delta = Delta, Branch = Branch, Ox = Ox, Oy = Oy, Phi = Phi, dynamics = dynamics == null ? null : dynamics.Clone(), motor = motor == null ? null : motor.Clone(), requirements = requirements == null ? null : requirements.Clone(), TargetPath = TargetPath == null ? null : (PointF[])TargetPath.Clone() };
         }
 
         /// <summary>Grashof classification (which link is the shortest decides the type).</summary>

@@ -40,6 +40,7 @@ namespace FourBar
             });
             Section(log, check, "inverse dynamics", () => DynamicsChecks(check));
             Section(log, check, "motor simulation", () => MotorChecks(check));
+            Section(log, check, "requirements", () => RequirementChecks(check));
             Section(log, check, "classification and range of motion", () => Classification(log, check));
             Section(log, check, "function synthesis", () => FunctionSynthesis(log, check));
             Section(log, check, "path synthesis", () => PathSearch(log, check));
@@ -239,6 +240,51 @@ namespace FourBar
                 while (!job.IsCompleted && DateTime.UtcNow < until) { Application.DoEvents(); Thread.Sleep(5); }
                 check("closing a running simulation cancels without a crash", job.IsCompleted && !job.IsFaulted);
             }
+        }
+
+        static void RequirementChecks(Action<string, bool> check)
+        {
+            PointF[] straight = new PointF[10];
+            for (int i = 0; i < straight.Length; i++) straight[i] = new PointF(i, 0);
+            check("straight-stroke check finds the full known line", Math.Abs(Requirements.LongestStroke(straight, 0, CancellationToken.None) - 9) < 1e-6);
+            PointF[] shifted = new PointF[10];
+            for (int i = 0; i < shifted.Length; i++) shifted[i] = new PointF(100000 + i, 100000 + 2 * i);
+            check("straight-stroke check is invariant to translation", Math.Abs(Requirements.LongestStroke(shifted, 0, CancellationToken.None) - 9 * Math.Sqrt(5)) < 1e-6);
+            check("disabled checks do not prevent an overall pass", Requirements.Overall(new[] { new RequirementRow { Enabled = true, Passed = true }, new RequirementRow { Enabled = false, Passed = null } }) == "Overall: PASS");
+            check("an enabled unavailable check prevents an overall pass", Requirements.Overall(new[] { new RequirementRow { Enabled = true, Passed = null } }) == "Overall: NOT CHECKED");
+            Linkage m = Sample(); m.TargetPath = PathSynthesis.Resample(PathSynthesis.CouplerCurve(m, 360), 64);
+            m.Requirements.Stroke = false; m.Requirements.MinStroke = 72.5; m.Requirements.MaxRms = 0.01;
+            Linkage restored = DesignStore.Parse(DesignStore.Serialize(m));
+            check("requirement limits and target path survive file and clone", restored.Clone().Requirements.MinStroke == 72.5 && restored.TargetPath.Length == 64 && restored.TargetPath[7] == m.TargetPath[7]);
+            List<RequirementRow> rows = Requirements.Check(restored, null, CancellationToken.None);
+            RequirementRow path = rows.Find(r => r.Name == "Path RMS error"), speed = rows.Find(r => r.Name == "Speed fluctuation");
+            check("a design is judged against its stored target (" + path.Value + ")", path.Passed == true);
+            check("speed fluctuation is not checked before a steady simulation", speed.Passed == null);
+            check("a regular fully rotating mechanism has no input toggle", Requirements.DeadPoints(m) == 0);
+            check("a change-point mechanism has an analytic dead point", Requirements.DeadPoints(new Linkage { D = 100, R2 = 50, R3 = 100, R4 = 50 }) > 0);
+            Linkage limited = new Linkage { D = 100, R2 = 75, R3 = 90, R4 = 70 };
+            List<RequirementRow> limitedRows = Requirements.Check(limited, null, CancellationToken.None);
+            RequirementRow limitedStroke = limitedRows.Find(r => r.Name == "Straight working stroke");
+            RequirementRow limitedTransmission = limitedRows.Find(r => r.Name == "Minimum transmission angle");
+            check("limited input checks its contiguous stroke and detects its toggle", limitedStroke.Passed.HasValue && limitedTransmission.Passed == false && limitedTransmission.Value == "0.000 deg");
+            Linkage impossible = new Linkage { D = 100, R2 = 10, R3 = 20, R4 = 20 };
+            List<RequirementRow> impossibleRows = Requirements.Check(impossible, null, CancellationToken.None);
+            check("dead points are not checked when the mechanism cannot assemble", impossibleRows.Find(r => r.Name == "Dead points").Passed == null);
+            Linkage change = new Linkage { D = 100, R2 = 50, R3 = 100, R4 = 50 };
+            List<RequirementRow> changeRows = Requirements.Check(change, null, CancellationToken.None);
+            check("geometric full rotation and change points are reported separately", changeRows.Find(r => r.Name == "Full crank rotation").Passed == true && changeRows.Find(r => r.Name == "Dead points").Passed == false);
+            check("change-point mechanism still checks its sampled stroke", changeRows.Find(r => r.Name == "Straight working stroke").Passed.HasValue);
+            PointF[] square = { new PointF(0, 0), new PointF(10, 0), new PointF(10, 10), new PointF(0, 10) };
+            PointF[] shiftedSquare = { new PointF(0.3125f, 0), new PointF(10, 0), new PointF(10, 10), new PointF(0, 10), new PointF(0, 0) };
+            double pathRms, pathMax;
+            check("path matching refines a fractional sample phase", Requirements.MatchPath(square, shiftedSquare, out pathRms, out pathMax) && pathRms < 0.15);
+            PointF[] nonuniform = new PointF[64];
+            for (int i = 0; i < nonuniform.Length; i++)
+            {
+                double t = 4.0 * i * i / (64 * 64); int edge = (int)t; float v = (float)(10 * (t - edge));
+                nonuniform[i] = edge == 0 ? new PointF(v, 0) : edge == 1 ? new PointF(10, v) : edge == 2 ? new PointF(10 - v, 10) : new PointF(0, 10 - v);
+            }
+            check("path matching handles nonuniform 64-point targets", Requirements.MatchPath(square, nonuniform, out pathRms, out pathMax) && pathRms < 0.2);
         }
 
         static double[] MassCoordinates(Linkage m, DynamicsParameters d, double q)

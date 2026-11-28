@@ -15,6 +15,7 @@ namespace FourBar
         readonly Linkage model;
         readonly Action<double> showAngle;
         readonly Action<object> beforeEdit;
+        readonly Action<MotorResult> onResult;
         readonly Button run, stop, play, export;
         readonly Label status;
         readonly MotorPlot plot;
@@ -27,9 +28,9 @@ namespace FourBar
         bool closed;
         readonly List<NumericUpDown> inputs = new List<NumericUpDown>();
 
-        public MotorForm(Linkage source, Action<double> showAngle, Action<object> beforeEdit = null)
+        public MotorForm(Linkage source, Action<double> showAngle, Action<object> beforeEdit = null, Action<MotorResult> onResult = null)
         {
-            model = source; this.showAngle = showAngle; this.beforeEdit = beforeEdit;
+            model = source; this.showAngle = showAngle; this.beforeEdit = beforeEdit; this.onResult = onResult;
             Text = Loc.T("Motor-driven simulation"); Font = Loc.Ui(); ClientSize = new Size(1100, 720);
             MinimumSize = new Size(980, 640); StartPosition = FormStartPosition.CenterParent;
             Panel left = new Panel { Dock = DockStyle.Left, Width = 375, Padding = new Padding(6), AutoScroll = true };
@@ -71,6 +72,7 @@ namespace FourBar
         void ClearResult()
         {
             timer.Stop(); clock.Stop(); result = null;
+            if (onResult != null) onResult(null);
             playbackTime = 0;
             if (plot != null) { plot.Result = null; plot.Invalidate(); }
             if (play != null) { play.Enabled = false; play.Text = Loc.T("Play"); export.Enabled = false; }
@@ -88,6 +90,7 @@ namespace FourBar
                 token.ThrowIfCancellationRequested();
                 if (closed) return;
                 result = found; plot.Result = found; plot.Invalidate();
+                if (onResult != null) onResult(found.Error == null ? found : null);
                 if (found.Error != null) status.Text = Loc.T(found.Error);
                 else
                 {

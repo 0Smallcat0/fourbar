@@ -23,6 +23,7 @@ namespace FourBar
         public string Error;
         public bool Stalled, HasCycle, Steady;
         public double MeanSpeed, Fluctuation;
+        public int CycleSamples;
     }
 
     public static class MotorSimulation
@@ -143,6 +144,7 @@ namespace FourBar
             { cancel.ThrowIfCancellationRequested(); min = Math.Min(min, result.Samples[i].Speed); max = Math.Max(max, result.Samples[i].Speed); }
             result.MeanSpeed = 2 * Math.PI / (end.Time - startTime);
             result.Fluctuation = (max - min) / result.MeanSpeed;
+            result.CycleSamples = result.Samples.Count - start;
             int previous; double previousTime, previousSpeed;
             if (CycleStart(result.Samples, start + 1, end.Q - 4 * Math.PI, out previous, out previousTime, out previousSpeed))
             {

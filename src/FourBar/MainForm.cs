@@ -36,6 +36,9 @@ namespace FourBar
         PrintDocument report;
         DynamicsForm dynamicsForm;
         MotorForm motorForm;
+        RequirementsForm requirementsForm;
+        MotorResult lastSimulation;
+        string simulationKey;
 
         // undo and redo: a drag, or a run of edits of one number box, is one step
         readonly History history = new History();
@@ -100,6 +103,7 @@ namespace FourBar
             ToolStripMenuItem tools = new ToolStripMenuItem(Loc.T("&Tools"));
             tools.DropDownItems.Add(Item(Loc.T("&Inverse dynamics..."), Keys.None, (s, e) => OpenDynamics()));
             tools.DropDownItems.Add(Item(Loc.T("&Motor simulation..."), Keys.None, (s, e) => OpenMotor()));
+            tools.DropDownItems.Add(Item(Loc.T("&Requirement check..."), Keys.None, (s, e) => OpenRequirements()));
             tools.DropDownItems.Add(Item(Loc.T("&Path synthesis (draw a path)..."), Keys.Control | Keys.D, OpenPathSynthesis));
             tools.DropDownItems.Add(Item(Loc.T("&Function synthesis (3 precision points)..."), Keys.Control | Keys.M, OpenSynthesis));
             tools.DropDownItems.Add(Item(Loc.T("&Compare with a design file..."), Keys.Control | Keys.K, CompareWithFile));
@@ -177,6 +181,7 @@ namespace FourBar
             canvas.ModelDragged += () =>
             {
                 CloseMotor();
+                CloseRequirements();
                 if (pendingDrag != null) { history.Record(pendingDrag); pendingDrag = null; lastEditSource = null; UpdateEditMenu(); }   // the first real change of a drag
                 SyncModelControls(); RefreshAnalysis();
             };
@@ -223,6 +228,7 @@ namespace FourBar
             if (Loc.Chinese == chinese) return;
             CloseDynamics();
             CloseMotor();
+            CloseRequirements();
             bool trace = chkTrace.Checked, grid = chkGrid.Checked, targetOn = chkTarget.Checked;
             int speed = tbSpeed.Value;
             bool playing = timer.Enabled;
@@ -340,12 +346,15 @@ namespace FourBar
         {
             CloseDynamics();
             CloseMotor();
+            CloseRequirements();
             if (!restoring)
             {
                 DesignState incoming = new DesignState { Model = m, Name = name, Key = key, Target = path };
                 if (!State().SameAs(incoming)) { history.Record(State()); lastEditSource = null; UpdateEditMenu(); }
             }
             model = m;
+            if (path != null) model.TargetPath = (PointF[])path.Clone();
+            else path = model.TargetPath;
             designName = name;
             designKey = key;
             target = path;
@@ -406,6 +415,7 @@ namespace FourBar
         {
             CloseDynamics();
             CloseMotor();
+            CloseRequirements();
             restoring = true;
             try
             {
@@ -445,6 +455,7 @@ namespace FourBar
         void RefreshAll()
         {
             CloseMotor();
+            CloseRequirements();
             if (!model.Solve(theta2).Valid) theta2 = FirstValidAngle(theta2);
             canvas.Theta2 = theta2;
             if (dynamicsForm != null) dynamicsForm.Panel.SetAngle(theta2);
@@ -477,6 +488,7 @@ namespace FourBar
         void OpenDynamics()
         {
             CloseMotor();
+            CloseRequirements();
             if (dynamicsForm != null) { dynamicsForm.Activate(); return; }
             dynamicsForm = new DynamicsForm(model, () => canvas.Invalidate(), BeginEdit);
             dynamicsForm.Panel.VectorsChanged += value => { canvas.View.ShowForces = value; canvas.Invalidate(); };
@@ -490,13 +502,30 @@ namespace FourBar
         void OpenMotor()
         {
             if (motorForm != null) { motorForm.Activate(); return; }
-            CloseDynamics(); Pause();
-            motorForm = new MotorForm(model, SetAngle, BeginEdit);
+            CloseDynamics(); CloseRequirements(); Pause();
+            motorForm = new MotorForm(model, SetAngle, BeginEdit, result => { lastSimulation = result; simulationKey = result == null ? null : SimulationKey(model); });
             motorForm.FormClosed += (s, e) => motorForm = null;
             motorForm.Show(this);
         }
 
         void CloseMotor() { if (motorForm != null) motorForm.Close(); }
+
+        static string SimulationKey(Linkage m)
+        {
+            Linkage copy = m.Clone(); copy.Requirements = new RequirementLimits(); copy.TargetPath = null;
+            return DesignStore.Serialize(copy);
+        }
+
+        void OpenRequirements()
+        {
+            if (requirementsForm != null) { requirementsForm.Activate(); return; }
+            CloseDynamics(); CloseMotor();
+            MotorResult simulation = simulationKey == SimulationKey(model) ? lastSimulation : null;
+            requirementsForm = new RequirementsForm(model, simulation, BeginEdit);
+            requirementsForm.FormClosed += (s, e) => requirementsForm = null;
+            requirementsForm.Show(this);
+        }
+        void CloseRequirements() { if (requirementsForm != null) requirementsForm.Close(); }
 
         // ---------------------------------------------------------------- motion
         void TogglePlay()

@@ -150,6 +150,7 @@ namespace FourBar
                     if (!string.IsNullOrEmpty(r.GetString(10)))
                     {
                         Linkage saved = DesignStore.Parse(r.GetString(10)); m.Dynamics = saved.Dynamics; m.Motor = saved.Motor;
+                        m.Requirements = saved.Requirements; m.TargetPath = saved.TargetPath;
                     }
                     return m;
                 }

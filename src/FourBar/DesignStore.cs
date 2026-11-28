@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using System.Drawing;
 
 namespace FourBar
 {
@@ -37,6 +38,17 @@ namespace FourBar
             MotorParameters motor = m.Motor;
             add("motorstall", motor.StallTorque); add("motorfree", motor.NoLoadRpm); add("motorflywheel", motor.Flywheel);
             add("motorfriction", motor.Friction); add("motorstep", motor.Step); add("motorduration", motor.Duration);
+            RequirementLimits req = m.Requirements;
+            bool[] enabled = { req.FullRotation, req.Transmission, req.Path, req.Stroke, req.Torque, req.Reaction, req.Fluctuation, req.NoDeadPoints };
+            for (int i = 0; i < enabled.Length; i++) add("reqenable" + i, enabled[i] ? 1 : 0);
+            add("reqtrans", req.MinTransmission); add("reqrms", req.MaxRms); add("reqpathmax", req.MaxPathError);
+            add("reqstroke", req.MinStroke); add("reqdeviation", req.StrokeDeviation); add("reqtorque", req.MaxTorque);
+            add("reqreaction", req.MaxReaction); add("reqfluctuation", req.MaxFluctuation);
+            if (m.TargetPath != null)
+            {
+                add("targetcount", m.TargetPath.Length);
+                for (int i = 0; i < m.TargetPath.Length; i++) { add("targetx" + i, m.TargetPath[i].X); add("targety" + i, m.TargetPath[i].Y); }
+            }
             return sb.ToString();
         }
 
@@ -69,7 +81,7 @@ namespace FourBar
                     case "ox": m.Ox = v; break;
                     case "oy": m.Oy = v; break;
                     case "phi": m.Phi = v; break;
-                    default: if (key.StartsWith("dyn", StringComparison.Ordinal) || key.StartsWith("motor", StringComparison.Ordinal)) dynamics[key] = v; continue;
+                    default: if (key.StartsWith("dyn", StringComparison.Ordinal) || key.StartsWith("motor", StringComparison.Ordinal) || key.StartsWith("req", StringComparison.Ordinal) || key.StartsWith("target", StringComparison.Ordinal)) dynamics[key] = v; continue;
                 }
                 seen.Add(key);
             }
@@ -113,6 +125,32 @@ namespace FourBar
             if (dynamics.TryGetValue("motorduration", out value)) motor.Duration = value;
             if (motor.StallTorque < 0 || motor.StallTorque > 100000 || motor.NoLoadRpm < 0.001 || motor.NoLoadRpm > 100000 || motor.Flywheel < 0 || motor.Flywheel > 1000000 || motor.Friction < 0 || motor.Friction > 100000 || motor.Step < 0.000001 || motor.Step > 1 || motor.Duration < 0.001 || motor.Duration > 10000)
                 throw new FormatException(Loc.T("Motor parameters are outside the allowed range."));
+            RequirementLimits req = m.Requirements; bool[] enabled = { req.FullRotation, req.Transmission, req.Path, req.Stroke, req.Torque, req.Reaction, req.Fluctuation, req.NoDeadPoints };
+            for (int i = 0; i < enabled.Length; i++) if (dynamics.TryGetValue("reqenable" + i, out value)) enabled[i] = value != 0;
+            req.FullRotation = enabled[0]; req.Transmission = enabled[1]; req.Path = enabled[2]; req.Stroke = enabled[3]; req.Torque = enabled[4]; req.Reaction = enabled[5]; req.Fluctuation = enabled[6]; req.NoDeadPoints = enabled[7];
+            if (dynamics.TryGetValue("reqtrans", out value)) req.MinTransmission = value;
+            if (dynamics.TryGetValue("reqrms", out value)) req.MaxRms = value;
+            if (dynamics.TryGetValue("reqpathmax", out value)) req.MaxPathError = value;
+            if (dynamics.TryGetValue("reqstroke", out value)) req.MinStroke = value;
+            if (dynamics.TryGetValue("reqdeviation", out value)) req.StrokeDeviation = value;
+            if (dynamics.TryGetValue("reqtorque", out value)) req.MaxTorque = value;
+            if (dynamics.TryGetValue("reqreaction", out value)) req.MaxReaction = value;
+            if (dynamics.TryGetValue("reqfluctuation", out value)) req.MaxFluctuation = value;
+            foreach (double limit in new[] { req.MinTransmission, req.MaxRms, req.MaxPathError, req.MinStroke, req.StrokeDeviation, req.MaxTorque, req.MaxReaction, req.MaxFluctuation })
+                if (limit < 0 || limit > 100000) throw new FormatException(Loc.T("Requirement limits are outside the allowed range."));
+            if (req.MinTransmission > 90) throw new FormatException(Loc.T("Requirement limits are outside the allowed range."));
+            if (dynamics.TryGetValue("targetcount", out value))
+            {
+                if (value < 3 || value > 4096 || value != Math.Floor(value)) throw new FormatException(Loc.T("Target path is invalid."));
+                m.TargetPath = new PointF[(int)value];
+                for (int i = 0; i < m.TargetPath.Length; i++)
+                {
+                    double x, y;
+                    if (!dynamics.TryGetValue("targetx" + i, out x) || !dynamics.TryGetValue("targety" + i, out y) || Math.Abs(x) > 1000000 || Math.Abs(y) > 1000000)
+                        throw new FormatException(Loc.T("Target path is invalid."));
+                    m.TargetPath[i] = new PointF((float)x, (float)y);
+                }
+            }
             return m;
         }
 

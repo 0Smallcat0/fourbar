@@ -22,6 +22,7 @@ namespace FourBar
             Linkage sample = new Linkage();
             using (DynamicsForm f = new DynamicsForm(sample, null)) Save(f, folder, "dynamics.png");
             using (MotorForm f = new MotorForm(sample, null)) Save(f, folder, "motor.png");
+            using (RequirementsForm f = new RequirementsForm(sample, null)) Save(f, folder, "requirements.png");
             using (LibraryForm f = Samples.Library(sample)) Save(f, folder, "library.png");
 
             PointF[] target = PathSynthesis.Prepare(PathSynthesis.Shape(PathSynthesis.ShapeNames[0]));
