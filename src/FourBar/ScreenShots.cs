@@ -4,47 +4,73 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace FourBar
 {
     /// <summary>
-    /// "FourBar --shot folder" opens every window with real data and saves a picture of each one,
-    /// so the pictures in the documentation can be remade after any change.
+    /// "FourBar --shot folder [zh|en]" opens every window with the feeder case (design C of the Examples menu) loaded and saves a picture
+    /// of each one, so the pictures in the documentation can be remade after any change.
     /// </summary>
     static class ScreenShots
     {
+        const string KeyC = "Feeder C: constrained path synthesis";
+
         public static int Run(string folder)
         {
             Directory.CreateDirectory(folder);
-            using (MainForm f = new MainForm()) Save(f, folder, "main.png");
+            Linkage c = CaseStudy.DesignC();
+            const double angle = 90;
+            using (MainForm f = new MainForm())
+            {
+                string[] tabNames = { "main-angles.png", "main-velocity.png", "main-coupler-point.png" };
+                for (int i = 0; i < tabNames.Length; i++)
+                {
+                    int tab = i;
+                    Save(f, folder, tabNames[i], () => { f.ShowDesign(c.Clone(), KeyC, KeyC, angle, c.TargetPath); f.ChartTabs.SelectedIndex = tab; });
+                }
+            }
 
-            Linkage sample = new Linkage();
-            using (DynamicsForm f = new DynamicsForm(sample, null)) Save(f, folder, "dynamics.png");
-            using (MotorForm f = new MotorForm(sample, null)) Save(f, folder, "motor.png");
-            using (RequirementsForm f = new RequirementsForm(sample, null)) Save(f, folder, "requirements.png");
-            using (LibraryForm f = Samples.Library(sample)) Save(f, folder, "library.png");
+            using (DynamicsForm f = new DynamicsForm(c.Clone(), null)) Save(f, folder, "dynamics.png");
+            MotorResult simulation = null;
+            using (MotorForm f = new MotorForm(c.Clone(), null))
+                Save(f, folder, "motor.png", () => { Wait(f.StartForTest()); simulation = f.ResultForTest; });
+            using (RequirementsForm f = new RequirementsForm(c.Clone(), simulation)) Save(f, folder, "requirements.png", () => Wait(f.RunAsync()));
+            using (VerificationForm f = new VerificationForm(c.Clone())) Save(f, folder, "verification.png", () => { f.Height += 130; Wait(f.RunAsync()); });     // tall enough for all 13 rows
+            using (LibraryForm f = Samples.Library(c.Clone())) Save(f, folder, "library.png", () => f.SelectDesign(Loc.T(KeyC)));
 
-            PointF[] target = PathSynthesis.Prepare(PathSynthesis.Shape(PathSynthesis.ShapeNames[0]));
-            PathResult best = PathSynthesis.Run(target, new PathOptions { Runs = 3, Generations = 400, Seed = 1 }, r => { }, CancellationToken.None);
-            using (PathForm f = new PathForm(sample))
-                Save(f, folder, "path-synthesis.png", () => { f.SelectShape(PathSynthesis.ShapeNames[0]); f.ShowResult(best, true); });
+            PathResult best = CaseStudy.Synthesize(CaseStudy.OptionsC(CaseStudy.Seed), CancellationToken.None);
+            using (PathForm f = new PathForm(c.Clone()))
+                Save(f, folder, "path-synthesis.png", () => { f.ClientSize = new Size(f.ClientSize.Width, 1030); f.Preset(CaseStudy.Target(), CaseStudy.OptionsC(CaseStudy.Seed)); if (best != null) f.ShowResult(best, true); });
 
-            using (SynthesisForm f = new SynthesisForm(sample.D))
+            using (SynthesisForm f = new SynthesisForm(c.D))
                 Save(f, folder, "function-synthesis.png", f.Synthesize);
 
+            List<KeyValuePair<string, Linkage>> feeders = new List<KeyValuePair<string, Linkage>>
+            {
+                new KeyValuePair<string, Linkage>(Loc.T("Feeder A: Hoeken scaled to the stroke"), CaseStudy.DesignA()),
+                new KeyValuePair<string, Linkage>(Loc.T("Feeder B: path synthesis, assembly only"), CaseStudy.DesignB()),
+                new KeyValuePair<string, Linkage>(Loc.T(KeyC), c.Clone())
+            };
+            using (CompareForm f = new CompareForm(feeders)) Save(f, folder, "compare.png", () => Wait(f.Ready));
 
-            Dictionary<string, Linkage> examples = new Dictionary<string, Linkage>(DesignStore.Examples());
-            List<string> names = new List<string>(examples.Keys);
-            using (CompareForm f = new CompareForm(sample, Loc.T("Crank-rocker (default)"), examples[names[1]], names[1]))
-                Save(f, folder, "compare.png");
-
-            ReportData data = ReportData.Build(sample, Loc.T("Crank-rocker (default)"), 0.9, null, null, CancellationToken.None);
-            for (int p = 0; p < ReportPrinter.PageCount; p++)
-                using (Bitmap page = ReportPrinter.Render(data, p, 1.5f))
-                    page.Save(Path.Combine(folder, "report-" + (p + 1) + ".png"), ImageFormat.Png);
+            using (ReportPreviewForm f = new ReportPreviewForm(c.Clone(), Loc.T(KeyC), angle * Math.PI / 180, c.TargetPath, simulation))
+            {
+                Save(f, folder, "report-preview.png", () => Wait(f.Ready));
+                for (int p = 0; p < ReportPrinter.PageCount; p++)
+                    using (Bitmap page = f.PageImage(p, 1.5f))
+                        page.Save(Path.Combine(folder, "report-" + (p + 1) + ".png"), ImageFormat.Png);
+            }
             Samples.RemoveTemp();
             return 0;
+        }
+
+        /// <summary>Pump the message loop until a window's background work has finished (the work reports back on this thread).</summary>
+        static void Wait(Task task)
+        {
+            while (!task.IsCompleted) { Application.DoEvents(); Thread.Sleep(10); }
+            task.GetAwaiter().GetResult();
         }
 
         static void Save(Form f, string folder, string name, Action prepare = null)

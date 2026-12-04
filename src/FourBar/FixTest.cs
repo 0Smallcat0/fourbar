@@ -51,7 +51,7 @@ namespace FourBar
                 same = vOpen.OtherTrace[k].Count == vCrossed.Trace[k].Count;
                 for (int j = 0; same && j < vOpen.OtherTrace[k].Count; j++) same = vOpen.OtherTrace[k][j] == vCrossed.Trace[k][j];
             }
-            check("the dashed curve of the open design is exactly the curve of the crossed design", same);
+            check("the dashed curve of one assembly is exactly the curve of the other assembly", same);
             check("and the two curves are different shapes", vOpen.Trace[0].Count != vOpen.OtherTrace[0].Count || vOpen.Trace[0][0] != vOpen.OtherTrace[0][0]);
             bool inside = true;
             foreach (var piece in vOpen.OtherTrace) foreach (PointF w in piece) { PointF s = vOpen.ToScreen(w.X, w.Y); inside &= vOpen.Area.Contains(s); }

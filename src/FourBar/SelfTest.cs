@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text.Json;
 using System.Drawing;
 using System.IO;
 using System.Text;
@@ -46,6 +49,7 @@ namespace FourBar
             Section(log, check, "function synthesis", () => FunctionSynthesis(log, check));
             Section(log, check, "path synthesis", () => PathSearch(log, check));
             Section(log, check, "case study examples", () => CaseStudyExamples(log, check));
+            Section(log, check, "export", () => ExportChecks(log, check));
             Section(log, check, "design files", () => Files(log, check));
             Section(log, check, "design database", () => DbTest.Run(log, check));
             Section(log, check, "printed report", () => Report(log, check));
@@ -412,7 +416,7 @@ namespace FourBar
             // rocker range across the +-180 deg cut stays one small interval
             Linkage crossed = Sample(); crossed.Branch = -1;
             Summary s4 = Analysis.Analyze(crossed, 720);
-            log.AppendLine("rocker range open " + full.OutMinDeg.ToString("F1") + ".." + full.OutMaxDeg.ToString("F1") + ", crossed " + s4.OutMinDeg.ToString("F1") + ".." + s4.OutMaxDeg.ToString("F1"));
+            log.AppendLine("rocker range branch +1 " + full.OutMinDeg.ToString("F1") + ".." + full.OutMaxDeg.ToString("F1") + ", branch -1 " + s4.OutMinDeg.ToString("F1") + ".." + s4.OutMaxDeg.ToString("F1"));
             check("rocker output range is a narrow interval (no wrap to 360)", full.OutMaxDeg - full.OutMinDeg < 120 && s4.OutMaxDeg - s4.OutMinDeg < 120);
 
             // Hoeken's linkage: point P runs on a nearly straight line while the crank passes the far side
@@ -447,9 +451,9 @@ namespace FourBar
             log.AppendLine("synthesis: " + (syn == null ? err : "d=" + syn.D + " r2=" + syn.R2.ToString("F3") + " r3=" + syn.R3.ToString("F3") + " r4=" + syn.R4.ToString("F3")));
             check("synthesis recovers the known link lengths", syn != null && Math.Abs(syn.R2 - 40) < 1e-6 && Math.Abs(syn.R3 - 90) < 1e-6 && Math.Abs(syn.R4 - 70) < 1e-6);
             int branch = 0, met = syn == null ? 0 : Synthesis.BestBranch(syn, phi, psi, out branch);
-            check("Freudenstein result meets all 3 pairs on the open assembly", met == 3 && branch == 1);
+            check("Freudenstein result meets all 3 pairs on the assembly they came from (branch +1)", met == 3 && branch == 1);
 
-            // two pairs from the open assembly and one from the crossed one: same equations, but no single assembly meets all
+            // two pairs from one assembly and one from the other: same equations, but no single assembly meets all
             Linkage other = Sample(); other.Branch = -1;
             double[] mixed = (double[])psi.Clone();
             mixed[2] = other.Solve(phi[2] * Math.PI / 180).Theta4 * 180 / Math.PI;
@@ -592,6 +596,100 @@ namespace FourBar
             check("the feeder examples carry the loads, the motor and the requirements of the task",
                 c.Dynamics.Payload == CaseStudy.PayloadKg && c.Motor.Flywheel == CaseStudy.Flywheel && c.Requirements.Stroke && c.Requirements.MinStroke == CaseStudy.StrokeMm &&
                 c.TargetPath != null && DesignStore.ExampleKeys().ContainsKey("Feeder C: constrained path synthesis"));
+        }
+
+        /// <summary>Known answers for --export (cycle rows in the drawing plane, a turned and moved frame).</summary>
+        static void ExportChecks(StringBuilder log, Action<string, bool> check)
+        {
+            // parallelogram: the coupler translates, so theta4 = theta2 and omega3 = alpha3 = 0 in every position
+            bool parallel = true;
+            foreach (double deg in new[] { 20.0, 100, 200, 290 })
+            {
+                double q = deg * Math.PI / 180;
+                Linkage par = new Linkage { D = 100, R2 = 50, R3 = 100, R4 = 50, P = 50, Delta = 0.9, Branch = Math.Sin(q) > 0 ? -1 : 1, Ox = 7, Oy = -3, Phi = 0.3 };
+                double[] row = Export.Row(par, q, 6);
+                parallel &= row != null && Math.Abs(Math.IEEERemainder(row[2] - row[0], 2 * Math.PI)) < 1e-12 && Math.Abs(row[20]) < 1e-9 && Math.Abs(row[23]) < 1e-9;
+            }
+            check("export: parallelogram rows have theta4 = theta2 and omega3 = alpha3 = 0", parallel);
+
+            // static torque by virtual work: massless parallelogram, payload m at P, gravity, crank at rest: T = m g r2 cos(theta2 + ground angle)
+            bool statics = true;
+            foreach (double deg in new[] { 20.0, 100, 200, 290 })
+            {
+                double q = deg * Math.PI / 180;
+                Linkage par = new Linkage { D = 100, R2 = 50, R3 = 100, R4 = 50, P = 50, Delta = 0.9, Branch = Math.Sin(q) > 0 ? -1 : 1, Phi = 0.3 };
+                DynamicsParameters d = DynamicsParameters.Defaults(par);
+                foreach (LinkMass l in new[] { d.Crank, d.Coupler, d.Rocker }) { l.Auto = false; l.Mass = 0; l.Inertia = 0; }
+                d.Payload = 2; d.Gravity = true; d.Rpm = 0; par.Dynamics = d;
+                double[] row = Export.Row(par, q, 0);
+                double expected = 2 * 9.80665 * 0.05 * Math.Cos(q + 0.3);
+                statics &= row != null && Math.Abs(row[50] - expected) < 1e-9;
+            }
+            check("export: static input torque of a payload on a massless parallelogram = m g r2 cos(theta2) (virtual work)", statics);
+
+            // Newton: without gravity and loads, the shaking force is minus the sum of mass times acceleration of the centres of mass and the payload
+            Linkage c = CaseStudy.DesignC(); c.Phi = 0.4; c.Ox = 12;
+            c.Dynamics.Gravity = false; c.Dynamics.ForceX = c.Dynamics.ForceY = 0; c.Dynamics.LoadTorque = 0;
+            double worst = 0, scale = 0;
+            for (int i = 0; i < 360; i += 15)
+            {
+                double[] row = Export.Row(c, i * Math.PI / 180, 2 * Math.PI);
+                if (row == null) { worst = double.NaN; break; }
+                double[] mass = { c.Dynamics.Crank.Mass, c.Dynamics.Coupler.Mass, c.Dynamics.Rocker.Mass };
+                double sx = c.Dynamics.Payload * row[33], sy = c.Dynamics.Payload * row[34];
+                for (int k = 0; k < 3; k++) { sx += mass[k] * row[35 + 2 * k]; sy += mass[k] * row[36 + 2 * k]; }
+                worst = Math.Max(worst, Math.Max(Math.Abs(row[51] + sx / 1000), Math.Abs(row[52] + sy / 1000)));
+                scale = Math.Max(scale, Math.Abs(sx / 1000) + Math.Abs(sy / 1000));
+            }
+            log.AppendLine("  Newton check of the exported shaking force: worst residual " + worst + " N of " + scale + " N");
+            check("export: shaking force = -(sum of m a of the centres of mass and the payload) (turned and moved frame)", worst <= 1e-9 * Math.Max(1, scale));
+
+            Linkage design = CaseStudy.DesignC();
+            string[] lines = Export.Cycle(design, 360).TrimEnd('\n').Split('\n');
+            bool columns = lines.Length == 362 && lines[0] == Export.CycleHeader;
+            foreach (string line in lines) columns &= line.Split(',').Length == Export.CycleColumns;
+            string[] cells = lines[91].Split(',');
+            DynamicsResult f90 = Dynamics.Solve(design, design.Dynamics, Math.PI / 2, design.Dynamics.Rpm * 2 * Math.PI / 60);
+            columns &= cells[0] == "90" && cells[cells.Length - 1] == "ok" && double.Parse(cells[1 + 42], CultureInfo.InvariantCulture) == f90.O2X &&
+                double.Parse(cells[1 + 50], CultureInfo.InvariantCulture) == f90.InputTorque;
+            check("export: cycle.csv has a header with units, 361 rows of equal width and the forces of the inverse dynamics", columns);
+
+            string folder = Path.Combine(Path.GetTempPath(), "FourBarExportTest");
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+            Directory.CreateDirectory(folder);
+            string file = Path.Combine(folder, "feeder C.fbar");
+            DesignStore.Save(file, design);
+            int code = Export.Run(file, Path.Combine(folder, "out"));
+            string outDir = Path.Combine(folder, "out");
+            bool files = code == 0 && File.Exists(Path.Combine(outDir, "cycle.csv")) && File.Exists(Path.Combine(outDir, "sim.csv")) && File.Exists(Path.Combine(outDir, "params.json"));
+            check("export: --export writes cycle.csv, sim.csv and params.json", files);
+            if (files)
+            {
+                string[] sim = File.ReadAllText(Path.Combine(outDir, "sim.csv")).TrimEnd('\n').Split('\n');
+                int expected = (int)Math.Round(design.Motor.Duration / design.Motor.Step) + 1;
+                string[] first = sim.Length > 1 ? sim[1].Split(',') : new string[0];
+                log.AppendLine("  sim.csv: " + (sim.Length - 1) + " samples (expected " + expected + ")");
+                check("export: sim.csv has one row per time step from rest, starting at the stall torque",
+                    sim.Length - 1 == expected && first.Length == 5 && double.Parse(first[0], CultureInfo.InvariantCulture) == 0 &&
+                    double.Parse(first[4], CultureInfo.InvariantCulture) == design.Motor.StallTorque);
+                bool json;
+                try
+                {
+                    using (JsonDocument doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(outDir, "params.json"))))
+                    {
+                        JsonElement g = doc.RootElement.GetProperty("geometry"), mo = doc.RootElement.GetProperty("motor");
+                        json = g.GetProperty("ground_mm").GetDouble() == design.D && g.GetProperty("crank_mm").GetDouble() == design.R2 &&
+                            g.GetProperty("coupler_mm").GetDouble() == design.R3 && g.GetProperty("rocker_mm").GetDouble() == design.R4 &&
+                            g.GetProperty("coupler_point_angle_from_AB_rad").GetDouble() == design.Delta && g.GetProperty("branch").GetInt32() == design.Branch &&
+                            g.GetProperty("ground_angle_rad").GetDouble() == design.Phi && mo.GetProperty("flywheel_kg_m2").GetDouble() == design.Motor.Flywheel &&
+                            doc.RootElement.GetProperty("dynamics").GetProperty("payload_at_P_kg").GetDouble() == design.Dynamics.Payload &&
+                            doc.RootElement.GetProperty("conventions").EnumerateObject().Any();
+                    }
+                }
+                catch (Exception e) when (e is JsonException || e is KeyNotFoundException || e is InvalidOperationException) { json = false; }
+                check("export: params.json parses and gives back the exact parameters of the design", json);
+            }
+            Directory.Delete(folder, true);
         }
 
         static bool Refused(string text)

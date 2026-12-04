@@ -151,7 +151,7 @@ namespace FourBar
                     Loc.F("Rocker  r4      {0,9:F2} mm", m.R4),
                     Loc.F("Point P, p      {0,9:F2} mm", m.P),
                     Loc.F("Point P, angle  {0,9:F2} deg", m.Delta * 180 / Math.PI),
-                    Loc.F("Assembly        {0}", m.Branch > 0 ? Loc.T("open") : Loc.T("crossed")),
+                    Loc.F("Assembly        {0}", m.Branch < 0 ? Loc.T("open") : Loc.T("crossed")),
                     Loc.F("Ground angle    {0,9:F2} deg", m.Phi * 180 / Math.PI),
                     "",
                     Loc.T("Masses and loads"),

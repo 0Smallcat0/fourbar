@@ -157,7 +157,7 @@ namespace FourBar
             if (met == 3)
             {
                 verdict.ForeColor = Color.SeaGreen;
-                verdict.Text = Loc.F("All three pairs are met on the {0} assembly.", branch > 0 ? Loc.T("open") : Loc.T("crossed"));
+                verdict.Text = Loc.F("All three pairs are met on the {0} assembly.", branch < 0 ? Loc.T("open") : Loc.T("crossed"));
             }
             else
             {

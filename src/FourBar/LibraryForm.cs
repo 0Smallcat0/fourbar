@@ -79,6 +79,14 @@ namespace FourBar
             return b;
         }
 
+        /// <summary>Select a design by its name in the list (used by the screenshot mode).</summary>
+        internal void SelectDesign(string name)
+        {
+            int i = list.Items.IndexOf(name);
+            if (i < 0) return;
+            list.ClearSelected(); list.SelectedIndex = i;
+        }
+
         void Reload(string selectName)
         {
             list.Items.Clear();

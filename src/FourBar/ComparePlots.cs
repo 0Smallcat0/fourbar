@@ -31,11 +31,30 @@ namespace FourBar
             return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * power;
         }
 
-        static string Label(double v, double step) { return step >= 1 ? v.ToString("F0") : step >= 0.1 ? v.ToString("F1") : v.ToString("F2"); }
-
-        static void Legend(Graphics g, RectangleF r, IList<PlotSeries> series, Font font)
+        static string Label(double v, double step)
         {
-            float x = r.Left + 8, y = r.Top + 6, line = font.GetHeight(g) + 3;
+            if (Math.Abs(v) < 1e-6 * step) v = 0;      // a tick at zero computed as -1e-17 would print as "-0.0"
+            return step >= 1 ? v.ToString("F0") : step >= 0.1 ? v.ToString("F1") : v.ToString("F2");
+        }
+
+        /// <summary>The names of the series in the corner of the plot frame <paramref name="r"/> that covers the fewest drawn points
+        /// (<paramref name="drawn"/>, pixels), on a light box so that a curve passing under it does not hide the names.</summary>
+        static void Legend(Graphics g, RectangleF r, IList<PlotSeries> series, Font font, IList<PointF> drawn)
+        {
+            float line = font.GetHeight(g) + 3, width = 0;
+            foreach (PlotSeries s in series) width = Math.Max(width, g.MeasureString(s.Name, font).Width);
+            float boxW = 28 + width + 10, boxH = line * series.Count + 4;
+            RectangleF best = RectangleF.Empty; int fewest = int.MaxValue;
+            foreach (PointF corner in new[] { new PointF(r.Left + 4, r.Top + 4), new PointF(r.Right - 4 - boxW, r.Top + 4),
+                new PointF(r.Left + 4, r.Bottom - 4 - boxH), new PointF(r.Right - 4 - boxW, r.Bottom - 4 - boxH) })
+            {
+                RectangleF box = new RectangleF(corner.X, corner.Y, boxW, boxH);
+                int count = 0;
+                foreach (PointF p in drawn) if (box.Contains(p)) count++;
+                if (count < fewest) { fewest = count; best = box; }
+            }
+            using (SolidBrush back = new SolidBrush(Color.FromArgb(215, Color.White))) g.FillRectangle(back, best);
+            float x = best.Left + 4, y = best.Top + 2;
             foreach (PlotSeries s in series)
             {
                 using (Pen p = new Pen(s.Color, 2.5f)) g.DrawLine(p, x, y + line / 2, x + 22, y + line / 2);
@@ -83,6 +102,7 @@ namespace FourBar
                 float y = (float)(r.Bottom - (warn.Value - lo) / (hi - lo) * r.Height);
                 using (Pen wp = new Pen(Color.Red) { DashStyle = DashStyle.Dash }) g.DrawLine(wp, r.Left, y, r.Right, y);
             }
+            List<PointF> drawn = new List<PointF>();
             foreach (PlotSeries s in series)
                 using (Pen pen = new Pen(s.Color, 2))
                 {
@@ -92,11 +112,12 @@ namespace FourBar
                         double v = s.Values[i];
                         if (!double.IsFinite(v)) { if (seg.Count > 1) g.DrawLines(pen, seg.ToArray()); seg.Clear(); continue; }
                         seg.Add(new PointF(r.Left + (float)i / (s.Values.Length - 1) * r.Width, (float)(r.Bottom - (v - lo) / (hi - lo) * r.Height)));
+                        drawn.Add(seg[seg.Count - 1]);
                     }
                     if (seg.Count > 1) g.DrawLines(pen, seg.ToArray());
                 }
             g.ResetClip();
-            Legend(g, r, series, font);
+            Legend(g, r, series, font, drawn);
             g.Restore(state);
         }
 
@@ -137,6 +158,7 @@ namespace FourBar
             }
             g.DrawRectangle(Pens.Gray, frame.X, frame.Y, frame.Width, frame.Height);
             g.SetClip(frame, CombineMode.Intersect);
+            List<PointF> drawn = new List<PointF>();
             foreach (PlotSeries s in series)
                 using (Pen pen = new Pen(s.Color, 2))
                 {
@@ -145,11 +167,12 @@ namespace FourBar
                     {
                         if (!float.IsFinite(p.X) || !float.IsFinite(p.Y)) { if (seg.Count > 1) g.DrawLines(pen, seg.ToArray()); seg.Clear(); continue; }
                         seg.Add(map(p.X, p.Y));
+                        drawn.Add(seg[seg.Count - 1]);
                     }
                     if (seg.Count > 1) g.DrawLines(pen, seg.ToArray());
                 }
             g.ResetClip();
-            Legend(g, r, series, font);
+            Legend(g, frame, series, font, drawn);
             g.Restore(state);
         }
     }

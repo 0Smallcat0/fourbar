@@ -22,6 +22,7 @@ namespace FourBar
             {
                 return SelfTest.Run(args[1]);
             }
+            if (args.Length >= 3 && args[0] == "--export") return Export.Run(args[1], args[2]);
             Loc.Load();
             // fixed pixel layout: Windows scales the window, text stays sharp on high-DPI screens
             Application.SetHighDpiMode(HighDpiMode.DpiUnawareGdiScaled);

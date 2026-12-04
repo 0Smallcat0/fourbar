@@ -27,7 +27,7 @@ namespace FourBar
         public const double MinLength = 0.1, MaxLength = 5000;   // limits shared by the editor, the file loader and the mouse
         public double D = 100, R2 = 40, R3 = 90, R4 = 70;   // ground, crank, coupler, rocker
         public double P = 60, Delta = 0.35;                  // coupler point distance from A and angle from AB (rad)
-        public int Branch = 1;                               // +1 open / -1 crossed assembly
+        public int Branch = 1;                               // -1 open / +1 crossed assembly (textbook circuits, e.g. Norton Ex. 4-1); B is on the left (+1) or right (-1) of the line O4->A
         public double Ox, Oy, Phi;                          // where O2 sits in the drawing plane and the angle (rad) of the ground line
         DynamicsParameters dynamics;
         MotorParameters motor;

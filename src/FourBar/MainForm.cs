@@ -135,7 +135,7 @@ namespace FourBar
             AddRow(gLinks, 2, Loc.T("Coupler  r3"), 1, 300, 1, model.R3, out nudR3, out tbR3, v => model.R3 = v);
             AddRow(gLinks, 3, Loc.T("Rocker  r4"), 1, 300, 1, model.R4, out nudR4, out tbR4, v => model.R4 = v);
             chkCrossed = new CheckBox { Text = Loc.T("Crossed assembly (other branch)"), Left = 10, Top = 168, Width = 290 };
-            chkCrossed.CheckedChanged += (s, e) => { if (!updating) { BeginEdit(chkCrossed); model.Branch = chkCrossed.Checked ? -1 : 1; RefreshAll(); } };
+            chkCrossed.CheckedChanged += (s, e) => { if (!updating) { BeginEdit(chkCrossed); model.Branch = chkCrossed.Checked ? 1 : -1; RefreshAll(); } };
             gLinks.Controls.Add(chkCrossed);
 
             GroupBox gPoint = new GroupBox { Text = Loc.T("Coupler point P"), Width = 310, Height = 104 };
@@ -185,7 +185,7 @@ namespace FourBar
             };
             canvas.StepKey += degrees => { Pause(); StepAngle(degrees); };
             canvas.PlayKey += TogglePlay;
-            TabControl tabs = new TabControl { Dock = DockStyle.Fill };
+            TabControl tabs = chartTabs = new TabControl { Dock = DockStyle.Fill };
             AddChartTab(tabs, Loc.T("Angles"), ChartSpec.OutputAngle, ChartSpec.Transmission);
             AddChartTab(tabs, Loc.T("Velocity and acceleration"), ChartSpec.VelocityRatio, ChartSpec.AccelerationRatio);
             AddChartTab(tabs, Loc.T("Coupler point"), ChartSpec.PointSpeed, ChartSpec.PointAcceleration);
@@ -335,7 +335,7 @@ namespace FourBar
             updating = true;
             Set(nudD, tbD, model.D); Set(nudR2, tbR2, model.R2); Set(nudR3, tbR3, model.R3); Set(nudR4, tbR4, model.R4);
             Set(nudP, tbP, model.P); Set(nudDelta, tbDelta, Math.IEEERemainder(model.Delta * 180 / Math.PI, 360));
-            chkCrossed.Checked = model.Branch < 0;
+            chkCrossed.Checked = model.Branch > 0;
             updating = false;
         }
 
@@ -721,6 +721,11 @@ namespace FourBar
             Cursor = Cursors.Default;
             Headless.Message(this, File.ReadAllText(path), code == 0 ? Loc.T("Self test: all passed") : Loc.T("Self test: FAILED"));
         }
+
+        TabControl chartTabs;
+
+        /// <summary>The chart tabs below the drawing (the pictures show each one).</summary>
+        internal TabControl ChartTabs { get { return chartTabs; } }
 
         /// <summary>Show a design paused at a fixed crank angle, view reset, nothing else changed (used by the self test and the pictures).</summary>
         internal void ShowDesign(Linkage m, string name, string key, double angleDeg, PointF[] path)

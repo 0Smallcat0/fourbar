@@ -135,6 +135,15 @@ namespace FourBar
             PutShape(name);
         }
 
+        /// <summary>Put a given target path and search settings on the board (used by the screenshot mode for the feeder case).</summary>
+        internal void Preset(PointF[] target, PathOptions o)
+        {
+            sketch.SetPath(target); shapes.SelectedIndex = 0; find.Enabled = true;
+            minTrans.Value = (decimal)o.MinTransmissionDeg; maxRatio.Value = (decimal)Math.Min((double)maxRatio.Maximum, o.MaxLinkRatio);
+            maxLength.Value = (decimal)Math.Min((double)maxLength.Maximum, o.MaxLength); seedBox.Value = o.Seed;
+            fullRotation.Checked = o.RequireFullRotation; sameDirection.Checked = o.SameDirection; effort.SelectedIndex = 1;
+        }
+
         void PutShape(string name)
         {
             choosing = true;

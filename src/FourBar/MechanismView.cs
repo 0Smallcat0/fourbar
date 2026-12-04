@@ -162,7 +162,7 @@ namespace FourBar
 
             if (ShowTrace && ShowLabels && otherTrace.Count > 0)
                 using (Font lf = Loc.Ui(8))
-                    g.DrawString(Loc.T(Model.Branch > 0 ? "pink: open assembly (drawn)   blue dashed: the crossed assembly" : "pink: crossed assembly (drawn)   blue dashed: the open assembly"), lf, Brushes.SteelBlue, Area.X + 8, Area.Bottom - 20);
+                    g.DrawString(Loc.T(Model.Branch < 0 ? "pink: open assembly (drawn)   blue dashed: the crossed assembly" : "pink: crossed assembly (drawn)   blue dashed: the open assembly"), lf, Brushes.SteelBlue, Area.X + 8, Area.Bottom - 20);
 
             Pose s = Model.Solve(theta2);
             using (Font f = Loc.Ui(9))
