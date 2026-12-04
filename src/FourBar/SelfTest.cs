@@ -41,6 +41,7 @@ namespace FourBar
                 LoopClosure(log, check);
                 Derivatives(log, check);
             });
+            Section(log, check, "general vector-loop solver (--solve)", () => Mech.LoopTest.Run(log, check));
             Section(log, check, "inverse dynamics", () => DynamicsChecks(check));
             Section(log, check, "motor simulation", () => { MotorChecks(check); MotorWindowTest.Run(check); });
             Section(log, check, "verification", () => VerificationTest.Run(log, check));

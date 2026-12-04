@@ -93,9 +93,14 @@ dotnet run --project src/FourBar -c Release -- --selftest "$PWD\selftest.txt"
 dotnet run --project src/FourBar -c Release -- --bench "$PWD\bench"
 dotnet run --project src/FourBar -c Release -- --export "$PWD\design.fbar" "$PWD\export"
 dotnet run --project src/FourBar -c Release -- --shot "$PWD\shots" en
+dotnet run --project src/FourBar -c Release -- --solve problem.json result.json
 ```
 
 The numerical core (`Kinematics.cs`, `Dynamics.cs`, `MotorSimulation.cs`, `PathSynthesis.cs`, `Requirements.cs`, `Verification.cs`, `Benchmarks.cs`) is separate from the windows and uses no third-party numerical library. The textbook reference values are in `benchmarks/textbook.json`; the report source, its figure script and the number-by-number source table are in [docs/report](docs/report).
+
+## Headless mechanism solver for AI callers (`--solve`)
+
+`FourBar.exe --solve problem.json result.json` analyses any planar mechanism written as vector loops, the form used in the course solutions: revolute and prismatic joints, several loops, rolling contact, offset centres of gravity. It returns positions, first- and second-order kinematic coefficients, point velocities and accelerations, A/B inertia coefficients, required input torque, limit and dead positions, time ratio, and motor-driven forward dynamics (course Euler scheme with an RK4 reference). Every pose is cross-checked by finite differences. The input and output format is in [docs/solve-cli.md](docs/solve-cli.md); two worked past-exam files are in [docs/bench/solve-examples](docs/bench/solve-examples). The self-test checks the solver against the closed-form four-bar on 300 random linkages, the closed-form offset slider-crank, and an official past-exam solution. The graphical program below is unchanged.
 
 ## Mouse and keys
 
@@ -113,7 +118,7 @@ The colour of the coupler shows the transmission angle (green at 40° or more, o
 
 ## Scope and limits
 
-Planar four-bar linkages with revolute joints only. Links are rigid, joints are ideal (no clearance or joint friction; only a viscous term on the crank), and the payload is a point mass. No stresses, deflections or vibration are computed; the motor is a steady-state torque–speed line without electrical dynamics, control or thermal limits. Torque, reaction and speed limits are screened by the requirement check after synthesis, not optimised. Extreme values are found by sampling the crank angle. The synthesis is a stochastic global search; no claim of global optimality is made.
+The graphical program: planar four-bar linkages with revolute joints only (the headless `--solve` mode above covers general vector loops). Links are rigid, joints are ideal (no clearance or joint friction; only a viscous term on the crank), and the payload is a point mass. No stresses, deflections or vibration are computed; the motor is a steady-state torque–speed line without electrical dynamics, control or thermal limits. Torque, reaction and speed limits are screened by the requirement check after synthesis, not optimised. Extreme values are found by sampling the crank angle. The synthesis is a stochastic global search; no claim of global optimality is made.
 
 ## Author
 
@@ -192,9 +197,13 @@ FourBar 是 Windows 桌面程式（C#、.NET 10），把一類機構的設計流
 
 需要 Windows 與 [.NET 10 SDK](https://dotnet.microsoft.com/download)。指令同英文段的〈Build from source〉。
 
+## 給 AI 呼叫的無視窗機構求解器（`--solve`）
+
+`FourBar.exe --solve problem.json result.json` 分析任何寫成向量迴路的平面機構（課程解答用的寫法）：轉動與滑動接頭、多個迴路、滾動接觸、偏離桿線的質心。輸出位置、一階與二階運動係數、各點速度與加速度、A/B 慣性係數、所需輸入扭矩、極限與死點位置、急回時間比，以及馬達驅動的正向動力學（課程的 Euler 法，並以 RK4 對照）；每個姿態都用有限差分交叉檢查。輸入輸出格式見 [docs/solve-cli.md](docs/solve-cli.md)，兩個過去考題的範例檔在 [docs/bench/solve-examples](docs/bench/solve-examples)。自我測試拿它對 300 組隨機四連桿的封閉解、偏置滑塊曲柄的封閉解，以及一份官方考題解答。圖形介面不變。
+
 ## 範圍與限制
 
-只處理轉動接頭的平面四連桿。桿件為剛體、接頭理想（無間隙、無接頭摩擦，只有曲柄上的黏性項），負載為質點。不計算應力、變形或振動；馬達為穩態扭矩–轉速直線，不含電氣動態、控制或溫度限制。扭矩、反力與轉速的上限是在合成之後由需求檢查篩選，不是最佳化的目標。極值由曲柄角取樣求得。合成是隨機的全域搜尋，不宣稱找到全域最佳。主視窗的傳動角只顯示與標色、不強制；它只在合成裡是限制條件、在需求檢查裡是上下限。
+圖形介面只處理轉動接頭的平面四連桿（上面的 `--solve` 無視窗模式可處理一般向量迴路）。桿件為剛體、接頭理想（無間隙、無接頭摩擦，只有曲柄上的黏性項），負載為質點。不計算應力、變形或振動；馬達為穩態扭矩–轉速直線，不含電氣動態、控制或溫度限制。扭矩、反力與轉速的上限是在合成之後由需求檢查篩選，不是最佳化的目標。極值由曲柄角取樣求得。合成是隨機的全域搜尋，不宣稱找到全域最佳。主視窗的傳動角只顯示與標色、不強制；它只在合成裡是限制條件、在需求檢查裡是上下限。
 
 ## 作者
 

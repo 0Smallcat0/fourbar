@@ -8,7 +8,7 @@ namespace FourBar
         [STAThread]
         static int Main(string[] args)
         {
-            Headless.Enabled = args.Length > 0 && (args[0] == "--selftest" || args[0] == "--shot" || args[0] == "--export" || args[0] == "--bench");
+            Headless.Enabled = args.Length > 0 && (args[0] == "--selftest" || args[0] == "--shot" || args[0] == "--export" || args[0] == "--bench" || args[0] == "--solve");
             if (Headless.Enabled)
             {
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
@@ -24,6 +24,7 @@ namespace FourBar
             }
             if (args.Length >= 3 && args[0] == "--export") return Export.Run(args[1], args[2]);
             if (args.Length >= 2 && args[0] == "--bench") return Benchmarks.Run(args[1]);
+            if (args.Length >= 3 && args[0] == "--solve") return Mech.LoopRun.Run(args[1], args[2]);
             Loc.Load();
             // fixed pixel layout: Windows scales the window, text stays sharp on high-DPI screens
             Application.SetHighDpiMode(HighDpiMode.DpiUnawareGdiScaled);

@@ -1,0 +1,92 @@
+{
+ "title": "2022S 機動學(二) exam 1 (earlier cohort; official TA solution 2022S_E1_sol.pdf p.1-5): offset slider-crank, theta2 = 60 deg. Official: theta3 168.4771 deg, r4 46.6938 cm, h3 -0.1914, f4 -14.5197 cm/rad, initial theta2'' 45.5476 rad/s^2",
+ "length_unit": "cm",
+ "vectors": {
+  "r2": {
+   "len": 15,
+   "ang": "t2"
+  },
+  "r3": {
+   "len": 40,
+   "ang": "t3"
+  },
+  "r4": {
+   "len": "r4",
+   "ang": 0
+  },
+  "r1": {
+   "len": 5,
+   "ang": 90
+  },
+  "g2": {
+   "len": 7.5,
+   "ang": "t2"
+  },
+  "g3": {
+   "len": 20,
+   "ang": "t3"
+  }
+ },
+ "loops": [
+  "r2 - r4 - r1 - r3"
+ ],
+ "points": {
+  "G2": "g2",
+  "G3": "r4 + r1 + g3",
+  "G4": "r4 + r1"
+ },
+ "masses": [
+  {
+   "name": "link2",
+   "point": "G2",
+   "mass": 1.5,
+   "angle": "t2",
+   "inertia": 0.0035
+  },
+  {
+   "name": "link3",
+   "point": "G3",
+   "mass": 3,
+   "angle": "t3",
+   "inertia": 0.06
+  },
+  {
+   "name": "slider4",
+   "point": "G4",
+   "mass": 3
+  }
+ ],
+ "motor": {
+  "ratio": 10,
+  "inertia": 0.008,
+  "T0": 5,
+  "slope": -0.026525823848649224
+ },
+ "loads": [
+  {
+   "force": [
+    50,
+    0
+   ],
+   "at": "G4",
+   "when": {
+    "var": "r4",
+    "rate": "<=0"
+   }
+  }
+ ],
+ "input": {
+  "var": "t2"
+ },
+ "guess": {
+  "t3": 168,
+  "r4": 46
+ },
+ "poses": {
+  "at": [
+   60
+  ],
+  "speed": 0,
+  "accel": 0
+ }
+}
