@@ -1,284 +1,199 @@
-# FourBar　四連桿機構分析與合成
+# FourBar
 
-**繁體中文** | [English](#english)
+**Computational Mechanism Analysis & Constrained Design Synthesis** of planar four-bar linkages
 
-Windows Forms 程式（C#、.NET 10），用來分析平面四連桿機構：拖曳機構看它運動、畫一條軌跡讓程式找出能走出這條軌跡的機構。介面預設為繁體中文，可在「語言」選單切換成英文。
+[English](#fourbar) | [繁體中文](#zh-tw)
 
-![主視窗](docs/img/main.png)
+FourBar is a Windows desktop tool (C#, .NET 10) that covers the whole design loop for one mechanism class: analyse a four-bar linkage, state the requirements, synthesise a linkage that meets them, check its dynamics and drive motor, and compare candidate designs. Every computed quantity can be checked: the program recomputes its results by independent methods and compares them with analytic cases and published textbook values.
 
-## 快速開始（不用安裝 .NET）
+**Technical report:** [FourBar v2: Technical Report and Numerical Verification (PDF, 9 pages)](docs/FourBar-v2-Technical-Report.pdf). It states the model, the numerical methods, the verification and a worked design study.
 
-1. 到 [Releases 頁面](https://github.com/0Smallcat0/fourbar/releases/latest)下載 `FourBar-win-x64.zip`。
-2. 解壓縮到任一資料夾（整個資料夾是自足的，不需要另外安裝 .NET）。
-3. 執行 `FourBar.exe`，程式以繁體中文開啟。
-
-資料存放位置：設計資料庫 `%APPDATA%\FourBar\fourbar.db`（SQLite），語言設定 `%APPDATA%\FourBar\settings.txt`。刪除這兩個檔案就回到第一次執行的狀態。
-
-## 功能與重現步驟
-
-| 功能 | 說明 | 重現步驟 |
-| --- | --- | --- |
-| 即時分析 | Grashof 類型、搖桿範圍、死點、傳動角、速度與加速度曲線，拖曳時即時更新 | 開啟程式後拖曳畫面上的點 B；左側「分析」與下方圖表立刻變動 |
-| 直接編輯 | 在畫面上拖曳 B、連桿點 P、支點 O4，可縮放、平移、單步轉動曲柄 | 拖曳點 P；滾輪縮放、右鍵拖曳平移、Home 還原視角 |
-| 路徑合成 | 畫一條封閉軌跡，背景搜尋出連桿點能走出它的四連桿 | 工具 → 路徑合成（Ctrl+D）→ 形狀選「橢圓」→ 按「尋找機構」→ 等進度條跑完 → 「使用此機構」 |
-| 函數合成 | 三組輸入／輸出角算出連桿長度（Freudenstein），並偵測分支缺陷 | 工具 → 函數合成（Ctrl+M）→ 按「合成」；把第三組輸出角改成 113.3 再合成，會出現紅色的分支缺陷警告 |
-| 設計資料庫 | SQLite 資料庫：儲存、重新命名、刪除、載入、與目前設計比較；仍可匯入與匯出 `.fbar` 文字檔 | 檔案 → 設計資料庫（Ctrl+L）→ 「將目前設計另存…」→ 選一筆 →「重新命名…」「與目前設計比較」「載入編輯器」 |
-| 兩種裝配同時顯示 | 同一組桿長可以用「開式」或「交叉式」兩種方式裝起來，連桿點曲線不同；畫面用粉紅實線畫目前的裝配、藍色虛線畫另一種，左下角有圖例 | 開啟程式，看畫面上方的藍色虛線；勾選或取消「交叉組裝」，實線與虛線互換 |
-| 復原與重做 | 拖曳關節、數字框與滑桿修改、載入設計、套用合成結果都可以復原與重做（一次拖曳或同一個數字框連續修改算一步，最多 200 步） | 拖曳點 B 後按 Ctrl+Z 回到拖曳前的桿長，按 Ctrl+Y 再做一次；也可用「編輯」選單 |
-| 輸出 | 一頁式列印報告（含預覽）、360 步 CSV 表、PNG 圖片 | 檔案 → 列印預覽（Ctrl+Shift+P）；匯出 CSV（Ctrl+E）、匯出 PNG（Ctrl+G） |
-
-### 路徑合成
-
-![路徑合成](docs/img/path-synthesis.png)
-
-
-
-### 函數合成、設計資料庫、比較
-
-![函數合成](docs/img/function-synthesis.png)
-
-![設計資料庫](docs/img/library.png)
-
-![比較](docs/img/compare.png)
-
-### 列印報告
-
-<img src="docs/img/report.png" alt="一頁式報告" width="560">
-
-## 從原始碼建置與執行
-
-需要 Windows 與 [.NET 10 SDK](https://dotnet.microsoft.com/download)（或更新版本）。
-
-```powershell
-dotnet run --project src/FourBar -c Release
-```
-
-兩個命令列模式：
-
-```powershell
-# 執行全部檢查並把結果寫入檔案（結束碼 0 = 全部通過）
-dotnet run --project src/FourBar -c Release -- --selftest "$PWD\selftest.txt"
-
-# 用真實資料開啟每個視窗並存成文件用的圖片（加 en 為英文介面）
-dotnet run --project src/FourBar -c Release -- --shot "$PWD\docs\img"
-```
-
-## 使用說明
-
-### 主視窗
-
-用數字框或滑桿設定桿長（機架 `d`、曲柄 `r2`、連桿 `r3`、搖桿 `r4`），以及連桿點離 A 點的距離和它與連桿的夾角。「交叉組裝」切換同一組四根桿的另一種組裝方式。分析區與三個圖表分頁會隨每次修改更新；點擊圖表會把曲柄轉到該角度。
-
-| 滑鼠或按鍵 | 動作 |
-| --- | --- |
-| 左鍵拖曳空白處或 A 點 | 轉動曲柄 |
-| 左鍵拖曳 B 點 | 改變連桿與搖桿長度 |
-| 左鍵拖曳 P 點 | 移動連桿點 |
-| 左鍵拖曳支點 O4 | 改變機架長度 |
-| 滾輪 / 右鍵拖曳 / Home | 縮放 / 平移 / 還原視角 |
-| 方向鍵（加 Shift） | 曲柄每次轉 1°（10°） |
-| 空白鍵 | 播放或暫停 |
-| F1 | 說明 |
-
-按鍵要先點一下畫面才作用在畫面上。連桿的顏色表示傳動角：40° 以上為綠色、30° 起為橘色、低於 30° 為紅色。
-
-### 選單與快速鍵
-
-| 指令 | 快速鍵 |
-| --- | --- |
-| 新增、開啟、儲存設計檔 | Ctrl+N、Ctrl+O、Ctrl+S |
-| 設計資料庫 | Ctrl+L |
-| 匯出 CSV、匯出 PNG | Ctrl+E、Ctrl+G |
-| 列印報告、列印預覽 | Ctrl+P、Ctrl+Shift+P |
-| 路徑合成 | Ctrl+D |
-| 函數合成 | Ctrl+M |
-| 與設計檔比較 | Ctrl+K |
-| 復原、重做 | Ctrl+Z、Ctrl+Y |
-
-「範例」選單可載入經典機構，包括 Hoeken 與 Chebyshev 直線機構。第一次執行時，這些範例會放進設計資料庫（只放一次，刪掉的不會再出現）。
-
-### 替軌跡找機構
-
-1. 畫一條封閉軌跡、選內建形狀，或複製目前設計的連桿點曲線。
-2. 選最小可接受的傳動角與搜尋強度。
-3. 按「尋找機構」。搜尋時會即時播放目前最好的設計；「停止」會保留它。
-4. 「使用此機構」把它載入主視窗，你畫的軌跡以虛線顯示。
-
-
-
-## 運作原理
-
-### 位置、速度、加速度
-
-給定曲柄角 θ2，迴路閉合式
-
-```
-r2·e^(iθ2) + r3·e^(iθ3) = d + r4·e^(iθ4)
-```
-
-先用兩圓交點求解（這同時決定組裝分支），再用 Newton-Raphson 修正。對兩個純量方程式微分一次，得到 ω3、ω4 的 2×2 線性方程組；微分兩次，同一個矩陣配上新的右側，得到 α3、α4。
-
-### 函數合成
-
-Freudenstein 方程式 `-K1·cos φ + K2·cos ψ + K3 = cos(φ - ψ)`，其中 `K1 = d/r4`、`K2 = d/r2`，對三個未知數是線性的，所以三組角度對應一個 3×3 方程組。解出的桿長再於兩種組裝分支上檢查；若沒有任何一個分支能同時通過三組角度，視窗會回報分支缺陷。
-
-### 路徑合成
-
-機構被移動、旋轉或縮放時，連桿點曲線的形狀不變，所以只需搜尋五個數字（機架、連桿、搖桿與連桿點，曲柄固定為 1）加上分支。對每個候選，最佳的位置、旋轉與縮放有封閉解：把兩條曲線視為置中的複數序列 `z`（候選）與 `w`（目標），最小平方相似變換為 `a = Σ conj(z)·w / Σ|z|²`，對每個循環位移與兩個方向都試。形狀用差分進化（平行計算）搜尋，再用 Nelder-Mead 精修；傳動角太差會被懲罰。
-
-## 專案結構
-
-| `src/FourBar` 內的檔案 | 內容 |
-| --- | --- |
-| `Kinematics.cs` | 機構模型、求解器、分析、Freudenstein 合成 |
-| `PathSynthesis.cs` | 曲線重新取樣、擬合與搜尋 |
-| `DesignStore.cs` | 設計檔格式、檢查與內建範例 |
-| `DesignDb.cs` | SQLite 設計資料庫（ADO.NET，參數化查詢） |
-| `History.cs` | 復原與重做的兩個堆疊（最多 200 步） |
-| `Loc.cs`、`Zh.cs` | 語言切換與繁體中文對照表 |
-| `MechanismView.cs`、`ChartRenderer.cs` | 繪圖，螢幕、圖片匯出與印表機共用 |
-| `MainForm.cs`、`PathForm.cs`、`SynthesisForm.cs`、`LibraryForm.cs`、`CompareForm.cs` | 各視窗 |
-| `CanvasPanel.cs`、`PlotPanel.cs`、`PreviewPanel.cs`、`Motion.cs` | 互動控制項與動畫 |
-| `ReportPrinter.cs` | 列印報告 |
-| `SelfTest.cs`、`InteractionTest.cs`、`LangTest.cs`、`DbTest.cs`、`UndoTest.cs`、`FixTest.cs`、`ScreenShots.cs` | 檢查與文件圖片 |
-
-視窗全部用程式碼建立（沒有設計工具產生的檔案）。
-
-## 測試
-
-自我測試涵蓋：隨機機構的迴路閉合、速度與加速度對數值微分、Grashof 分類、死點、兩種合成法、設計檔格式、資料庫（暫存資料庫檔上的儲存、重新命名、刪除、SQL 注入字串、連線關閉）、中英文介面的版面（無截斷、無重疊）與完整翻譯、復原與重做（滑鼠拖曳、數字框、滑桿、載入設計、選單）、傳動角標示與滑桿範圍、兩種裝配的連桿曲線、路徑合成的形狀選單、列印頁面，以及真實控制項上的滑鼠與鍵盤處理。
-
----
-
-<a id="english"></a>
-
-# FourBar (English)
-
-A Windows Forms app (C#, .NET 10) for planar four-bar linkages: drag a mechanism and watch it move, draw a path and let the program find a linkage that follows it. The interface starts in Traditional Chinese; the Language menu switches it to English.
-
-## Quick start (no .NET needed)
-
-1. Download `FourBar-win-x64.zip` from the [Releases page](https://github.com/0Smallcat0/fourbar/releases/latest).
-2. Unzip it to any folder (the folder is self-contained).
-3. Run `FourBar.exe`.
-
-The design library is the SQLite file `%APPDATA%\FourBar\fourbar.db`; the language setting is `%APPDATA%\FourBar\settings.txt`.
+![Main window: feeder design C with its coupler curve, the D-shaped target and the transmission angle over the crank turn](docs/img/main.png)
 
 ## Features
 
-| Feature | What it does |
+| Area | What it does |
 | --- | --- |
-| Live analysis | Grashof type, rocker range, dead points, transmission angle, velocity and acceleration charts, updated while you drag |
-| Direct editing | Drag joint B, the coupler point P or the pivot O4 on the drawing; zoom, pan and step the crank |
-| Path synthesis | Draw a closed loop with the mouse; a background search returns a four-bar whose coupler point traces it |
-| Function synthesis | Three input/output angle pairs to link lengths (Freudenstein), with branch-defect detection |
-| Design library | SQLite database: save, rename, delete, load and compare designs; `.fbar` text files can still be imported and exported |
-| Both assemblies at once | The same link lengths can be assembled open or crossed, which gives different coupler curves; the picture draws the current assembly as a solid pink line and the other as a dashed blue line, with a legend at the bottom left; ticking 'Crossed assembly' swaps the solid and dashed curves |
-| Undo and redo | Joint drags, number-box and slider edits, loading a design and using a synthesis result can be undone and redone (a drag, or a run of edits in one number box, is one step; up to 200 steps) |
-| Output | One-page printed report with preview, 360-step CSV table, PNG picture |
-| Languages | Traditional Chinese (default) and English, switched at run time |
+| Analysis | Position, velocity and acceleration of every link and of the coupler point; Grashof type, rocker range, dead points and transmission angle over the crank turn, updated while you drag a joint |
+| Inverse dynamics | Link masses (uniform slender bars by default, or entered), a payload at the coupler point, external force, load torque and gravity, with an optional crank-angle window for the loads; gives the input torque, the joint reactions, the shaking force and the shaking moment at a prescribed crank speed |
+| Motor simulation | Motor-driven forward dynamics from rest: linear DC-motor torque–speed line, flywheel and viscous friction, integrated with fourth-order Runge–Kutta and a step-doubling check; reports mean speed, speed fluctuation, steady state and stall, exports a CSV |
+| Constrained synthesis | Draw a closed path or pick a shape; differential evolution plus Nelder–Mead finds a linkage whose coupler point follows it, with full crank rotation, minimum transmission angle, maximum link ratio, maximum link length and traversal direction inside the search (feasibility-first ranking, fixed random seed) |
+| Requirements | A list of requirements, each with a limit, a verdict (pass, fail, not checked) and the method used: full rotation, dead points, minimum transmission angle, path RMS and maximum error, straight working stroke, peak input torque, peak joint reaction, speed fluctuation |
+| Verification | Thirteen independent cross-checks of the current design (closed-form against finite differences, virtual work, energy and momentum balances, dyad solutions); each row shows both values, the residual and the tolerance |
+| Comparison and report | Several designs side by side (coupler curves, transmission angle, input torque, a metrics table with the requirement verdicts); a four-page engineering report with print preview |
+| Design library | Designs, loads, motor and requirements stored in a local SQLite library; import and export of `.fbar` text files; undo and redo |
+| `--export` | `FourBar.exe --export <design.fbar> <folder>` writes `cycle.csv` (one crank turn), `sim.csv` (motor simulation) and `params.json` (every parameter with units and sign conventions) for an outside program to re-check |
+| `--bench` | `FourBar.exe --bench <folder>` regenerates every table and figure input of the technical report (the files are in [docs/bench](docs/bench)) |
+| `--selftest` | `FourBar.exe --selftest <file>` runs 209 automated checks, including known-answer tests; exit code 0 means all passed |
 
-To reproduce a feature: Tools → Path synthesis (Ctrl+D), shape "Ellipse", Find mechanism, Use this mechanism; Tools → Function synthesis (Ctrl+M), Synthesize; File → Design library (Ctrl+L), Save current as..., Rename, Compare with current; File → Print preview (Ctrl+Shift+P).
+The interface starts in Traditional Chinese; the **Language** menu switches it to English.
 
-## Build and run
+| Inverse dynamics | Motor simulation |
+| --- | --- |
+| ![Inverse dynamics window](docs/img/dynamics.png) | ![Motor simulation window](docs/img/motor.png) |
+| **Constrained path synthesis** | **Requirement check** |
+| ![Path synthesis window](docs/img/path-synthesis.png) | ![Requirement check window](docs/img/requirements.png) |
 
-Requires Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download) or newer.
+![Verification window: thirteen independent checks of feeder design C, all PASS](docs/img/verification.png)
+
+![Comparison of the three feeder designs](docs/img/compare.png)
+
+<img src="docs/img/report-preview.png" alt="Print preview of the four-page engineering report" width="560">
+
+## Verification summary
+
+All numbers come from `FourBar.exe --bench` (files in [docs/bench](docs/bench)); details in the [technical report](docs/FourBar-v2-Technical-Report.pdf), Section 4.
+
+| Check | Result |
+| --- | --- |
+| Independent cross-checks of design C, 360 crank positions | 13 of 13 pass; largest residual 7×10⁻⁴ of its tolerance |
+| Analytic cases (parallelogram linkage, 8 crank angles with and without crank acceleration, 9 quantities each) | 144 of 144 values pass |
+| Static input torque against virtual work derived by hand | 16 of 16 values pass |
+| Norton, *Design of Machinery* 6th ed., worked examples 4-1, 6-7, 7-2, 11-3, 11-4 | 28 of 30 printed values within half a unit of the last printed digit; the two exceptions are θ₄ of Ex. 4-1, open and crossed (residuals 0.00512° and 0.00504° against 0.005°), consistent with double rounding in the book |
+| Time integration (RK4) | observed order 4.0; crank-angle error 2.7×10⁻¹¹ rad at a 4 ms step |
+| Synthesis repeatability, seeds 1–20 | 20 of 20 return a feasible design; two result groups, RMS path error 0.9466 mm (12 seeds) and 0.9547 mm (8 seeds) |
+| Self test | 209 automated checks pass |
+
+The results are numerically verified; they have not been validated against measurements of a physical linkage.
+
+### Case study: a straight-line feeder
+
+Requirement: a straight working stroke of at least 60 mm within 1 mm, full crank rotation, minimum transmission angle 40°, a 0.5 kg payload at 60 rpm, peak input torque ≤ 0.6 N·m, peak joint reaction ≤ 100 N, speed fluctuation ≤ 0.2 under a given motor and flywheel. Torques and reactions are at a prescribed constant 60 rpm; the speed fluctuation is from the motor-driven simulation.
+
+| | A: Hoeken, scaled | B: path-only synthesis | C: constrained synthesis |
+| --- | --- | --- | --- |
+| Straight stroke within 1 mm | 60.21 mm | 54.11 mm | 72.49 mm |
+| Minimum transmission angle | 23.07° | 2.80° | 40.00° |
+| Peak input torque | 0.238 N·m | 1.982 N·m | 0.426 N·m |
+| Peak joint reaction | 30.1 N | 460.5 N | 31.4 N |
+| Speed fluctuation (flywheel 0.15 kg·m²) | 0.062 | 0.259 | 0.136 |
+| All requirements | fail | fail | **pass** |
+
+Only the synthesis that carries the transmission-angle and rotation constraints inside the search meets the whole specification. The three designs are in the **Examples** menu.
+
+## How to run
+
+1. Download `FourBar-win-x64.zip` from the [Releases page](https://github.com/0Smallcat0/fourbar/releases/latest).
+2. Unzip it to any folder. The folder is self-contained; no .NET installation is needed.
+3. Run `FourBar.exe`. The program is not code-signed, so Windows SmartScreen may show "Windows protected your PC": click **More info → Run anyway**.
+
+The design library is `%APPDATA%\FourBar\fourbar.db` (SQLite) and the language setting is `%APPDATA%\FourBar\settings.txt`; deleting both returns the program to its first-run state.
+
+## Build from source
+
+Requires Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```powershell
 dotnet run --project src/FourBar -c Release
-```
 
-Two command-line modes:
-
-```powershell
-# run all checks and write the result to a file (exit code 0 = all passed)
+# headless modes (no window is shown)
 dotnet run --project src/FourBar -c Release -- --selftest "$PWD\selftest.txt"
-
-# open every window with real data and save the pictures used in this page (add en for English)
-dotnet run --project src/FourBar -c Release -- --shot "$PWD\docs\img"
+dotnet run --project src/FourBar -c Release -- --bench "$PWD\bench"
+dotnet run --project src/FourBar -c Release -- --export "$PWD\design.fbar" "$PWD\export"
+dotnet run --project src/FourBar -c Release -- --shot "$PWD\shots" en
 ```
 
-## User guide
+The numerical core (`Kinematics.cs`, `Dynamics.cs`, `MotorSimulation.cs`, `PathSynthesis.cs`, `Requirements.cs`, `Verification.cs`, `Benchmarks.cs`) is separate from the windows and uses no third-party numerical library. The textbook reference values are in `benchmarks/textbook.json`; the report source, its figure script and the number-by-number source table are in [docs/report](docs/report).
 
-### Main window
-
-Set the link lengths with the number boxes or sliders (ground `d`, crank `r2`, coupler `r3`, rocker `r4`), and the coupler point by its distance from joint A and its angle from the coupler. "Crossed assembly" switches to the other way the same four links can be put together. The analysis panel and the three chart tabs follow every change. Clicking a chart moves the crank to that angle.
+## Mouse and keys
 
 | Mouse or key | Action |
 | --- | --- |
 | Left-drag empty space or joint A | Turn the crank |
-| Left-drag joint B | Change coupler and rocker length |
-| Left-drag point P | Move the coupler point |
-| Left-drag pivot O4 | Change the ground link |
+| Left-drag joint B / point P / pivot O4 | Change coupler and rocker / move the coupler point / change the ground link |
 | Wheel / right-drag / Home | Zoom / pan / reset the view |
 | Arrow keys (with Shift) | Step the crank by 1° (10°) |
 | Space | Play or pause |
-| F1 | Help |
+| Ctrl+Z / Ctrl+Y | Undo / redo |
+| Ctrl+D / Ctrl+K / Ctrl+L | Path synthesis / compare with a design file / design library |
 
-Keys act on the drawing after you click it. The colour of the coupler shows the transmission angle: green at 40° or more, orange from 30°, red below 30°.
+The colour of the coupler shows the transmission angle (green at 40° or more, orange from 30°, red below 30°). In analysis the transmission angle is reported and flagged, not enforced; it is a constraint only inside the synthesis and a limit only in the requirement check.
 
-### Menus
+## Scope and limits
 
-| Command | Keys |
+Planar four-bar linkages with revolute joints only. Links are rigid, joints are ideal (no clearance or joint friction; only a viscous term on the crank), and the payload is a point mass. No stresses, deflections or vibration are computed; the motor is a steady-state torque–speed line without electrical dynamics, control or thermal limits. Torque, reaction and speed limits are screened by the requirement check after synthesis, not optimised. Extreme values are found by sampling the crank angle. The synthesis is a stochastic global search; no claim of global optimality is made.
+
+## Author
+
+Chih-Chun Tsai, Department of Mechanical Engineering, National Cheng Kung University. Started as a course project in Windows Programming, NCKU.
+
+---
+
+<a id="zh-tw"></a>
+
+# FourBar（繁體中文）
+
+**平面四連桿的計算機構分析與限制條件設計合成**
+
+FourBar 是 Windows 桌面程式（C#、.NET 10），把一類機構的設計流程做完整：分析四連桿、寫下需求、合成出符合需求的機構、檢查它的動力學與驅動馬達，並比較不同設計。每個計算出的量都可以被檢查：程式用獨立的方法重算自己的結果，也和解析解與教科書上印出的數值比對。
+
+**技術報告（英文）：**[FourBar v2: Technical Report and Numerical Verification（PDF，9 頁）](docs/FourBar-v2-Technical-Report.pdf)，內容是模型、數值方法、驗證與一個完整的設計案例。
+
+## 功能
+
+| 項目 | 內容 |
 | --- | --- |
-| New, open, save design | Ctrl+N, Ctrl+O, Ctrl+S |
-| Design library | Ctrl+L |
-| Export CSV, export PNG | Ctrl+E, Ctrl+G |
-| Print report, print preview | Ctrl+P, Ctrl+Shift+P |
-| Path synthesis | Ctrl+D |
-| Function synthesis | Ctrl+M |
-| Compare with a design file | Ctrl+K |
-| Undo, redo | Ctrl+Z, Ctrl+Y |
+| 分析 | 各桿與連桿點的位置、速度、加速度；Grashof 類型、搖桿範圍、死點、整圈的傳動角，拖曳關節時即時更新 |
+| 逆動力學 | 桿件質量（預設為均勻細長桿，也可自行輸入）、連桿點上的負載、外力、負載力矩與重力，負載可只作用在一段曲柄角；算出指定曲柄轉速下的輸入扭矩、各接頭反力、搖撼力與搖撼力矩 |
+| 馬達模擬 | 由馬達驅動、從靜止起動的順向動力學：直流馬達的線性扭矩–轉速關係、飛輪、黏性摩擦，用四階 Runge–Kutta 積分並以步長減半檢查；給出平均轉速、轉速變動率、是否穩定與是否失速，可匯出 CSV |
+| 限制條件合成 | 畫一條封閉軌跡或選內建形狀，用差分進化加 Nelder–Mead 找出連桿點走這條軌跡的機構；曲柄整圈轉動、最小傳動角、最大桿長比、最大桿長與行進方向都在搜尋之內（可行解優先排序、固定亂數種子） |
+| 需求檢查 | 每項需求有上下限、判定（通過、不通過、未檢查）與所用方法：整圈轉動、死點、最小傳動角、軌跡 RMS 與最大誤差、直線工作行程、最大輸入扭矩、最大接頭反力、轉速變動率 |
+| 驗證 | 對目前設計做 13 項獨立交叉檢查（封閉解對有限差分、虛功、能量與動量平衡、雙桿組解法），每列列出兩個值、殘差與容許值 |
+| 比較與報告 | 多個設計並排比較（連桿點曲線、傳動角、輸入扭矩、含需求判定的指標表）；四頁工程報告，可預覽列印 |
+| 設計資料庫 | 設計、負載、馬達與需求存在本機 SQLite 資料庫；可匯入匯出 `.fbar` 文字檔；可復原與重做 |
+| `--export` | `FourBar.exe --export <設計檔.fbar> <資料夾>` 輸出 `cycle.csv`（一整圈）、`sim.csv`（馬達模擬）與 `params.json`（全部參數、單位與正負號約定），供外部程式重算 |
+| `--bench` | `FourBar.exe --bench <資料夾>` 重新產生技術報告的每個表與圖的資料（檔案在 [docs/bench](docs/bench)） |
+| `--selftest` | `FourBar.exe --selftest <檔案>` 執行 209 項自動檢查（含已知答案測試），結束碼 0 表示全部通過 |
 
-The **Examples** menu loads classic mechanisms, including the Hoeken and Chebyshev straight-line linkages. On the first run the examples are also put into the design library (once; a deleted one does not come back).
+介面預設為繁體中文，可在「語言」選單切換成英文。截圖見上方英文段。
 
-### Finding a mechanism for a path
+## 驗證結果
 
-1. Draw a closed loop, pick a built-in shape, or copy the coupler curve of the current design.
-2. Choose the smallest acceptable transmission angle and the search effort.
-3. Press **Find mechanism**. The best design so far is animated while the search runs; **Stop** keeps it.
-4. **Use this mechanism** loads it into the main window with your path shown dashed.
+數字都來自 `FourBar.exe --bench`（[docs/bench](docs/bench)），詳見[技術報告](docs/FourBar-v2-Technical-Report.pdf)第 4 節。
 
-
-
-## How it works
-
-### Position, velocity, acceleration
-
-With the crank angle θ2 given, the loop closure
-
-```
-r2·e^(iθ2) + r3·e^(iθ3) = d + r4·e^(iθ4)
-```
-
-is solved by intersecting two circles (which selects the assembly branch) and then polished with Newton-Raphson. Differentiating the two scalar equations once gives a 2×2 linear system for ω3 and ω4; differentiating twice gives the same matrix with a new right-hand side for α3 and α4.
-
-### Function synthesis
-
-Freudenstein's equation `-K1·cos φ + K2·cos ψ + K3 = cos(φ - ψ)` with `K1 = d/r4`, `K2 = d/r2` is linear in the three unknowns, so three angle pairs give a 3×3 system. The solved lengths are then tested on both assembly branches; if no single branch reaches all three pairs, the window reports the branch defect.
-
-### Path synthesis
-
-A coupler curve keeps its shape when the mechanism is moved, rotated or scaled, so only five numbers (ground, coupler, rocker and the coupler point, with the crank fixed at 1) and the branch are searched. For each candidate the best position, rotation and scale have a closed form: with both curves as centred complex sequences `z` (candidate) and `w` (target), the least-squares similarity is `a = Σ conj(z)·w / Σ|z|²`, tried for every cyclic shift and both directions. The shape is searched with differential evolution (evaluated in parallel) and refined with Nelder-Mead; poor transmission angles are penalised.
-
-## Project layout
-
-| File in `src/FourBar` | Content |
+| 檢查 | 結果 |
 | --- | --- |
-| `Kinematics.cs` | Linkage model, solver, analysis, Freudenstein synthesis |
-| `PathSynthesis.cs` | Curve resampling, fitting and the search |
-| `DesignStore.cs` | Design file format, validation, built-in examples |
-| `DesignDb.cs` | SQLite design library (ADO.NET, parameterised statements) |
-| `History.cs` | The undo and redo stacks (up to 200 steps) |
-| `Loc.cs`, `Zh.cs` | Language switch and the Traditional Chinese table |
-| `MechanismView.cs`, `ChartRenderer.cs` | Drawing, shared by screen, picture export and printer |
-| `MainForm.cs`, `PathForm.cs`, `SynthesisForm.cs`, `LibraryForm.cs`, `CompareForm.cs` | Windows |
-| `CanvasPanel.cs`, `PlotPanel.cs`, `PreviewPanel.cs`, `Motion.cs` | Interactive controls and animation |
-| `ReportPrinter.cs` | The printed report |
-| `SelfTest.cs`, `InteractionTest.cs`, `LangTest.cs`, `DbTest.cs`, `UndoTest.cs`, `FixTest.cs`, `ScreenShots.cs` | Checks and documentation pictures |
+| 設計 C 的獨立交叉檢查，360 個曲柄位置 | 13 項全數通過；最大殘差為容許值的 7×10⁻⁴ |
+| 解析案例（平行四連桿，8 個曲柄角、有無曲柄角加速度，每組 9 個量） | 144 個值全數通過 |
+| 靜態輸入扭矩對手推的虛功解 | 16 個值全數通過 |
+| Norton《Design of Machinery》第 6 版例題 4-1、6-7、7-2、11-3、11-4 | 30 個印出值中 28 個落在最後一位的半個單位內；另外兩個是例 4-1 開式與交叉式的 θ₄（殘差 0.00512° 與 0.00504°，容許值 0.005°），符合書中兩次四捨五入 |
+| 時間積分（RK4） | 實測收斂階數 4.0；步長 4 ms 時曲柄角誤差 2.7×10⁻¹¹ rad |
+| 合成的重現性，種子 1–20 | 20 個都找到可行設計；分成兩組，RMS 軌跡誤差 0.9466 mm（12 個）與 0.9547 mm（8 個） |
+| 自我測試 | 209 項自動檢查全數通過 |
 
-The windows are built in code (no designer files).
+以上是數值驗證，尚未和實體機構的量測比對。
 
-## Tests
+### 案例：直線送料機構
 
-The self test covers loop closure on random linkages, velocity and acceleration against numerical derivatives, Grashof classification, dead points, both synthesis methods, the design file format, the database (save, rename, delete, SQL-injection strings, closed connections on a temporary database file), the layout of every window in both languages (no clipped or overlapping text) and the completeness of the translation, undo and redo (mouse drags, number boxes, slider, loading a design, the menu), the transmission-angle label, slider ranges, the curves of both assemblies, the shape box of the path synthesis, the printed page, and mouse and keyboard handling on the real controls.
+需求：直線工作行程至少 60 mm、偏差 1 mm 以內，曲柄整圈轉動，最小傳動角 40°，60 rpm 下帶 0.5 kg 負載，最大輸入扭矩 ≤ 0.6 N·m，最大接頭反力 ≤ 100 N，在指定馬達與飛輪下轉速變動率 ≤ 0.2。扭矩與反力是在固定 60 rpm 下算的；轉速變動率來自馬達驅動模擬。
+
+| | A：Hoeken 等比放大 | B：只看軌跡的合成 | C：限制條件合成 |
+| --- | --- | --- | --- |
+| 1 mm 內的直線行程 | 60.21 mm | 54.11 mm | 72.49 mm |
+| 最小傳動角 | 23.07° | 2.80° | 40.00° |
+| 最大輸入扭矩 | 0.238 N·m | 1.982 N·m | 0.426 N·m |
+| 最大接頭反力 | 30.1 N | 460.5 N | 31.4 N |
+| 轉速變動率（飛輪 0.15 kg·m²） | 0.062 | 0.259 | 0.136 |
+| 全部需求 | 不通過 | 不通過 | **通過** |
+
+只有把傳動角與整圈轉動放進搜尋的合成，得到符合全部規格的設計。三個設計都在「範例」選單裡。
+
+## 執行
+
+1. 到 [Releases 頁面](https://github.com/0Smallcat0/fourbar/releases/latest)下載 `FourBar-win-x64.zip`。
+2. 解壓縮到任一資料夾（自足，不需要另外安裝 .NET）。
+3. 執行 `FourBar.exe`。程式沒有程式碼簽章，Windows SmartScreen 可能顯示「Windows 已保護您的電腦」：按「**其他資訊 → 仍要執行**」。
+
+設計資料庫在 `%APPDATA%\FourBar\fourbar.db`（SQLite），語言設定在 `%APPDATA%\FourBar\settings.txt`；刪掉這兩個檔就回到第一次執行的狀態。
+
+## 從原始碼建置
+
+需要 Windows 與 [.NET 10 SDK](https://dotnet.microsoft.com/download)。指令同英文段的〈Build from source〉。
+
+## 範圍與限制
+
+只處理轉動接頭的平面四連桿。桿件為剛體、接頭理想（無間隙、無接頭摩擦，只有曲柄上的黏性項），負載為質點。不計算應力、變形或振動；馬達為穩態扭矩–轉速直線，不含電氣動態、控制或溫度限制。扭矩、反力與轉速的上限是在合成之後由需求檢查篩選，不是最佳化的目標。極值由曲柄角取樣求得。合成是隨機的全域搜尋，不宣稱找到全域最佳。主視窗的傳動角只顯示與標色、不強制；它只在合成裡是限制條件、在需求檢查裡是上下限。
+
+## 作者
+
+蔡知均，國立成功大學機械工程學系。起源於成功大學「視窗程式設計」課程專題。
