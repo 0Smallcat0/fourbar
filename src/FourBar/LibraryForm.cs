@@ -39,7 +39,7 @@ namespace FourBar
             MinimumSize = new Size(760, 480);
             StartPosition = FormStartPosition.CenterParent;
 
-            list = new ListBox { Dock = DockStyle.Left, Width = 250, IntegralHeight = false };
+            list = new ListBox { Dock = DockStyle.Left, Width = 250, IntegralHeight = false, SelectionMode = SelectionMode.MultiExtended };
             list.SelectedIndexChanged += (s, e) => ShowSelected();
             list.DoubleClick += (s, e) => LoadSelected();
             list.KeyDown += (s, e) => { if (e.KeyCode == Keys.Delete) DeleteSelected(); else if (e.KeyCode == Keys.F2) RenameSelected(); };
@@ -116,8 +116,9 @@ namespace FourBar
             direction = 1;
             preview.Theta2 = angle;
             preview.Show(selected);
-            btnLoad.Enabled = btnCompare.Enabled = selected != null;
-            btnRename.Enabled = btnDelete.Enabled = btnExport.Enabled = name != null;
+            bool one = list.SelectedItems.Count == 1;            // several selected designs can only be compared
+            btnLoad.Enabled = selected != null && one; btnCompare.Enabled = selected != null;
+            btnRename.Enabled = btnDelete.Enabled = btnExport.Enabled = name != null && one;
         }
 
         void Animate()
@@ -203,10 +204,18 @@ namespace FourBar
             }
         }
 
+        /// <summary>The current design and every selected library design (up to <see cref="CompareForm.MaxDesigns"/>) in one comparison window.</summary>
         void Compare()
         {
             if (selected == null) return;
-            using (CompareForm f = new CompareForm(current, Loc.T("Current design"), selected, SelectedName)) Headless.Dialog(f, this);
+            List<KeyValuePair<string, Linkage>> designs = new List<KeyValuePair<string, Linkage>> { new KeyValuePair<string, Linkage>(Loc.T("Current design"), current) };
+            foreach (object item in list.SelectedItems)
+            {
+                string name = (string)item; Linkage design = null;
+                Try(() => design = db.Get(name));
+                if (design != null && designs.Count < CompareForm.MaxDesigns) designs.Add(new KeyValuePair<string, Linkage>(name, design));
+            }
+            using (CompareForm f = new CompareForm(designs)) Headless.Dialog(f, this);
         }
 
         void Try(Action action)

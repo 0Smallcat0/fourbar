@@ -11,9 +11,6 @@ Windows Forms 程式（C#、.NET 10），用來分析平面四連桿機構：拖
 1. 到 [Releases 頁面](https://github.com/0Smallcat0/fourbar/releases/latest)下載 `FourBar-win-x64.zip`。
 2. 解壓縮到任一資料夾（整個資料夾是自足的，不需要另外安裝 .NET）。
 3. 執行 `FourBar.exe`，程式以繁體中文開啟。
-4. 想一次看完所有功能：按「說明 → 示範導覽」（快速鍵 **Ctrl+T**），依畫面右側小視窗的說明按「下一步」。
-
-示範導覽共 10 步，每次都從固定的設計與固定的搜尋設定開始，所以每次看到的畫面和數字都相同。可用 ← → 鍵換步、Esc 結束。
 
 資料存放位置：設計資料庫 `%APPDATA%\FourBar\fourbar.db`（SQLite），語言設定 `%APPDATA%\FourBar\settings.txt`。刪除這兩個檔案就回到第一次執行的狀態。
 
@@ -96,7 +93,6 @@ dotnet run --project src/FourBar -c Release -- --shot "$PWD\docs\img"
 | 路徑合成 | Ctrl+D |
 | 函數合成 | Ctrl+M |
 | 與設計檔比較 | Ctrl+K |
-| 示範導覽 | Ctrl+T |
 | 復原、重做 | Ctrl+Z、Ctrl+Y |
 
 「範例」選單可載入經典機構，包括 Hoeken 與 Chebyshev 直線機構。第一次執行時，這些範例會放進設計資料庫（只放一次，刪掉的不會再出現）。
@@ -141,16 +137,16 @@ Freudenstein 方程式 `-K1·cos φ + K2·cos ψ + K3 = cos(φ - ψ)`，其中 `
 | `History.cs` | 復原與重做的兩個堆疊（最多 200 步） |
 | `Loc.cs`、`Zh.cs` | 語言切換與繁體中文對照表 |
 | `MechanismView.cs`、`ChartRenderer.cs` | 繪圖，螢幕、圖片匯出與印表機共用 |
-| `MainForm.cs`、`PathForm.cs`、`SynthesisForm.cs`、`LibraryForm.cs`、`CompareForm.cs`、`TourForm.cs` | 各視窗 |
+| `MainForm.cs`、`PathForm.cs`、`SynthesisForm.cs`、`LibraryForm.cs`、`CompareForm.cs` | 各視窗 |
 | `CanvasPanel.cs`、`PlotPanel.cs`、`PreviewPanel.cs`、`Motion.cs` | 互動控制項與動畫 |
 | `ReportPrinter.cs` | 列印報告 |
-| `SelfTest.cs`、`InteractionTest.cs`、`LangTest.cs`、`DbTest.cs`、`UndoTest.cs`、`FixTest.cs`、`TourTest.cs`、`ScreenShots.cs` | 檢查與文件圖片 |
+| `SelfTest.cs`、`InteractionTest.cs`、`LangTest.cs`、`DbTest.cs`、`UndoTest.cs`、`FixTest.cs`、`ScreenShots.cs` | 檢查與文件圖片 |
 
 視窗全部用程式碼建立（沒有設計工具產生的檔案）。
 
 ## 測試
 
-自我測試涵蓋：隨機機構的迴路閉合、速度與加速度對數值微分、Grashof 分類、死點、兩種合成法、設計檔格式、資料庫（暫存資料庫檔上的儲存、重新命名、刪除、SQL 注入字串、連線關閉）、中英文介面的版面（無截斷、無重疊）與完整翻譯、復原與重做（滑鼠拖曳、數字框、滑桿、載入設計、選單）、傳動角標示與滑桿範圍、兩種裝配的連桿曲線、路徑合成的形狀選單、示範導覽的每一步、列印頁面，以及真實控制項上的滑鼠與鍵盤處理。
+自我測試涵蓋：隨機機構的迴路閉合、速度與加速度對數值微分、Grashof 分類、死點、兩種合成法、設計檔格式、資料庫（暫存資料庫檔上的儲存、重新命名、刪除、SQL 注入字串、連線關閉）、中英文介面的版面（無截斷、無重疊）與完整翻譯、復原與重做（滑鼠拖曳、數字框、滑桿、載入設計、選單）、傳動角標示與滑桿範圍、兩種裝配的連桿曲線、路徑合成的形狀選單、列印頁面，以及真實控制項上的滑鼠與鍵盤處理。
 
 ---
 
@@ -165,7 +161,6 @@ A Windows Forms app (C#, .NET 10) for planar four-bar linkages: drag a mechanism
 1. Download `FourBar-win-x64.zip` from the [Releases page](https://github.com/0Smallcat0/fourbar/releases/latest).
 2. Unzip it to any folder (the folder is self-contained).
 3. Run `FourBar.exe`.
-4. For a guided look at every feature press **Help → Demo tour** (Ctrl+T) and click Next. The tour has 10 steps and always starts from the same designs and the same search settings, so the numbers are the same every time.
 
 The design library is the SQLite file `%APPDATA%\FourBar\fourbar.db`; the language setting is `%APPDATA%\FourBar\settings.txt`.
 
@@ -181,7 +176,6 @@ The design library is the SQLite file `%APPDATA%\FourBar\fourbar.db`; the langua
 | Both assemblies at once | The same link lengths can be assembled open or crossed, which gives different coupler curves; the picture draws the current assembly as a solid pink line and the other as a dashed blue line, with a legend at the bottom left; ticking 'Crossed assembly' swaps the solid and dashed curves |
 | Undo and redo | Joint drags, number-box and slider edits, loading a design and using a synthesis result can be undone and redone (a drag, or a run of edits in one number box, is one step; up to 200 steps) |
 | Output | One-page printed report with preview, 360-step CSV table, PNG picture |
-| Demo tour | Help → Demo tour: ten steps that open each feature with fixed data |
 | Languages | Traditional Chinese (default) and English, switched at run time |
 
 To reproduce a feature: Tools → Path synthesis (Ctrl+D), shape "Ellipse", Find mechanism, Use this mechanism; Tools → Function synthesis (Ctrl+M), Synthesize; File → Design library (Ctrl+L), Save current as..., Rename, Compare with current; File → Print preview (Ctrl+Shift+P).
@@ -234,7 +228,6 @@ Keys act on the drawing after you click it. The colour of the coupler shows the 
 | Path synthesis | Ctrl+D |
 | Function synthesis | Ctrl+M |
 | Compare with a design file | Ctrl+K |
-| Demo tour | Ctrl+T |
 | Undo, redo | Ctrl+Z, Ctrl+Y |
 
 The **Examples** menu loads classic mechanisms, including the Hoeken and Chebyshev straight-line linkages. On the first run the examples are also put into the design library (once; a deleted one does not come back).
@@ -279,13 +272,13 @@ A coupler curve keeps its shape when the mechanism is moved, rotated or scaled, 
 | `History.cs` | The undo and redo stacks (up to 200 steps) |
 | `Loc.cs`, `Zh.cs` | Language switch and the Traditional Chinese table |
 | `MechanismView.cs`, `ChartRenderer.cs` | Drawing, shared by screen, picture export and printer |
-| `MainForm.cs`, `PathForm.cs`, `SynthesisForm.cs`, `LibraryForm.cs`, `CompareForm.cs`, `TourForm.cs` | Windows |
+| `MainForm.cs`, `PathForm.cs`, `SynthesisForm.cs`, `LibraryForm.cs`, `CompareForm.cs` | Windows |
 | `CanvasPanel.cs`, `PlotPanel.cs`, `PreviewPanel.cs`, `Motion.cs` | Interactive controls and animation |
 | `ReportPrinter.cs` | The printed report |
-| `SelfTest.cs`, `InteractionTest.cs`, `LangTest.cs`, `DbTest.cs`, `UndoTest.cs`, `FixTest.cs`, `TourTest.cs`, `ScreenShots.cs` | Checks and documentation pictures |
+| `SelfTest.cs`, `InteractionTest.cs`, `LangTest.cs`, `DbTest.cs`, `UndoTest.cs`, `FixTest.cs`, `ScreenShots.cs` | Checks and documentation pictures |
 
 The windows are built in code (no designer files).
 
 ## Tests
 
-The self test covers loop closure on random linkages, velocity and acceleration against numerical derivatives, Grashof classification, dead points, both synthesis methods, the design file format, the database (save, rename, delete, SQL-injection strings, closed connections on a temporary database file), the layout of every window in both languages (no clipped or overlapping text) and the completeness of the translation, undo and redo (mouse drags, number boxes, slider, loading a design, the menu), the transmission-angle label, slider ranges, the curves of both assemblies, the shape box of the path synthesis, every step of the demo tour, the printed page, and mouse and keyboard handling on the real controls.
+The self test covers loop closure on random linkages, velocity and acceleration against numerical derivatives, Grashof classification, dead points, both synthesis methods, the design file format, the database (save, rename, delete, SQL-injection strings, closed connections on a temporary database file), the layout of every window in both languages (no clipped or overlapping text) and the completeness of the translation, undo and redo (mouse drags, number boxes, slider, loading a design, the menu), the transmission-angle label, slider ranges, the curves of both assemblies, the shape box of the path synthesis, the printed page, and mouse and keyboard handling on the real controls.

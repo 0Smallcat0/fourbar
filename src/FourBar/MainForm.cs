@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
-using System.Drawing.Printing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -33,7 +32,7 @@ namespace FourBar
         NumericUpDown nudD, nudR2, nudR3, nudR4, nudP, nudDelta, nudAngle;
         TrackBar tbD, tbR2, tbR3, tbR4, tbP, tbDelta;
         PointF[] target;                       // path from the path synthesis, drawn dashed
-        PrintDocument report;
+        ReportPreviewForm reportPreview;
         DynamicsForm dynamicsForm;
         MotorForm motorForm;
         RequirementsForm requirementsForm;
@@ -60,7 +59,6 @@ namespace FourBar
             MinimumSize = new Size(980, 640);
             StartPosition = FormStartPosition.CenterScreen;
             BuildUi();
-            report = ReportPrinter.CreateDocument(CurrentReport);
             canvas.Model = model;
             foreach (PlotPanel p in plots) p.Model = model;
             RefreshAll();
@@ -82,7 +80,6 @@ namespace FourBar
             file.DropDownItems.Add(Item(Loc.T("Export &CSV (360 steps)..."), Keys.Control | Keys.E, ExportCsv));
             file.DropDownItems.Add(Item(Loc.T("Export P&NG picture..."), Keys.Control | Keys.G, ExportPng));
             file.DropDownItems.Add(new ToolStripSeparator());
-            file.DropDownItems.Add(Item(Loc.T("Page set&up..."), Keys.None, PageSetup));
             file.DropDownItems.Add(Item(Loc.T("Print pre&view..."), Keys.Control | Keys.Shift | Keys.P, PrintPreview));
             file.DropDownItems.Add(Item(Loc.T("&Print report..."), Keys.Control | Keys.P, Print));
             file.DropDownItems.Add(new ToolStripSeparator());
@@ -113,7 +110,6 @@ namespace FourBar
             tools.DropDownItems.Add(Item(Loc.T("&Reset view"), Keys.Control | Keys.R, (s, e) => canvas.ResetView()));
             tools.DropDownItems.Add(Item(Loc.T("Run &self test"), Keys.None, RunSelfTestFromMenu));
             ToolStripMenuItem help = new ToolStripMenuItem(Loc.T("&Help"));
-            help.DropDownItems.Add(Item(Loc.T("&Demo tour"), Keys.Control | Keys.T, ShowTour));
             help.DropDownItems.Add(Item(Loc.T("&Mouse and keyboard"), Keys.F1, ShowControls));
             help.DropDownItems.Add(Item(Loc.T("&About"), Keys.None, ShowAbout));
             ToolStripMenuItem language = new ToolStripMenuItem(Loc.T("&Language"));
@@ -673,45 +669,24 @@ namespace FourBar
         }
 
         // ---------------------------------------------------------------- printing
-        ReportData CurrentReport()
-        {
-            return new ReportData { Model = model, Name = designName, Theta2 = theta2, Target = chkTarget.Checked ? target : null };
-        }
+        void PrintPreview(object s, EventArgs e) { OpenReport(false); }
 
-        void PageSetup(object s, EventArgs e)
-        {
-            TryPrint(() => { using (PageSetupDialog dlg = new PageSetupDialog { Document = report, EnableMetric = true }) Headless.Dialog(dlg, this); });
-        }
+        void Print(object s, EventArgs e) { OpenReport(true); }
 
-        void PrintPreview(object s, EventArgs e)
+        /// <summary>The report window (it computes the requirement table, the curves and the verification in the background); "Print" opens the print dialog when it is ready.</summary>
+        void OpenReport(bool print)
         {
-            TryPrint(() =>
-            {
-                using (PrintPreviewDialog dlg = new PrintPreviewDialog { Document = report, Width = 900, Height = 900, UseAntiAlias = true }) Headless.Dialog(dlg, this);
-            });
-        }
-
-        void Print(object s, EventArgs e)
-        {
-            TryPrint(() =>
-            {
-                using (PrintDialog dlg = new PrintDialog { Document = report, UseEXDialog = true })
-                    if (Headless.Dialog(dlg, this) == DialogResult.OK) report.Print();
-            });
-        }
-
-        /// <summary>Printing fails with an exception when no printer is installed or the job is refused.</summary>
-        void TryPrint(Action action)
-        {
-            bool wasPlaying = timer.Enabled;
             Pause();                                   // the report shows the pose that was on screen
-            try { action(); }
-            catch (Exception ex) when (ex is InvalidPrinterException || ex is System.ComponentModel.Win32Exception)
-            {
-                Headless.Message(this, Loc.F("Printing is not possible: {0}", ex.Message), Loc.T("Print"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-            if (wasPlaying && !timer.Enabled) TogglePlay();
+            if (reportPreview != null) reportPreview.Close();
+            MotorResult simulation = simulationKey == SimulationKey(model) ? lastSimulation : null;
+            ReportPreviewForm opened = new ReportPreviewForm(model, designName, theta2, chkTarget.Checked ? target : null, simulation);
+            reportPreview = opened;
+            opened.FormClosed += (s, e) => { if (reportPreview == opened) reportPreview = null; };
+            opened.Show(this);
+            if (print) opened.PrintWhenReady();
         }
+
+        internal ReportPreviewForm ReportWindow { get { return reportPreview; } }
 
         // ---------------------------------------------------------------- synthesis and help
         void OpenPathSynthesis(object s, EventArgs e)
@@ -747,31 +722,13 @@ namespace FourBar
             Headless.Message(this, File.ReadAllText(path), code == 0 ? Loc.T("Self test: all passed") : Loc.T("Self test: FAILED"));
         }
 
-        TourForm tour;
-
-        void ShowTour(object s, EventArgs e)
-        {
-            if (tour != null && !tour.IsDisposed) { tour.Activate(); return; }
-            tour = new TourForm(this);
-            tour.Begin();
-        }
-
-        /// <summary>Used by the demo tour: show a design paused at a fixed angle, view reset, nothing else changed.</summary>
-        internal void TourSetup(Linkage m, string name, string key, double angleDeg, PointF[] path)
+        /// <summary>Show a design paused at a fixed crank angle, view reset, nothing else changed (used by the self test and the pictures).</summary>
+        internal void ShowDesign(Linkage m, string name, string key, double angleDeg, PointF[] path)
         {
             Pause();
             LoadModel(m, Loc.T(name), path, key);
             double a = angleDeg * Math.PI / 180;
             if (model.Solve(a).Valid) SetAngle(a);
-        }
-
-        /// <summary>Set by the self test: the preview window then stays empty, because laying out a page asks the printer driver, which can stall for a minute.</summary>
-        internal static bool PreviewWithoutPrinter;
-
-        /// <summary>The print preview of the report as an ordinary window (the tour shows it next to its own window).</summary>
-        internal Form CreatePreview(Size size)
-        {
-            return new AppPreviewDialog { Document = PreviewWithoutPrinter ? null : report, Width = size.Width, Height = size.Height, UseAntiAlias = true };
         }
 
         void ShowControls(object s, EventArgs e)

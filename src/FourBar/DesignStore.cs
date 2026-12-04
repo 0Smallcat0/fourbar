@@ -187,7 +187,10 @@ namespace FourBar
                 { "Chebyshev straight line", new Linkage { D = 80, R2 = 100, R3 = 40, R4 = 100, P = 20, Delta = 0 } },
                 { "Drag link (double crank)", new Linkage { D = 30, R2 = 60, R3 = 70, R4 = 80, P = 45, Delta = 0.5 } },
                 { "Triple rocker (dead points)", new Linkage { D = 100, R2 = 75, R3 = 90, R4 = 70, P = 60, Delta = 0.35 } },
-                { "Parallelogram (change point)", new Linkage { D = 100, R2 = 50, R3 = 100, R4 = 50, P = 50, Delta = 0.9 } }
+                { "Parallelogram (change point)", new Linkage { D = 100, R2 = 50, R3 = 100, R4 = 50, P = 50, Delta = 0.9 } },
+                { "Feeder A: Hoeken scaled to the stroke", CaseStudy.DesignA() },
+                { "Feeder B: path synthesis, assembly only", CaseStudy.DesignB() },
+                { "Feeder C: constrained path synthesis", CaseStudy.DesignC() }
             };
         }
 

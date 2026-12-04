@@ -47,14 +47,4 @@ namespace FourBar
             base.SetVisibleCore(value);
         }
     }
-
-    class AppPreviewDialog : PrintPreviewDialog
-    {
-        protected override bool ShowWithoutActivation { get { return Headless.Enabled || base.ShowWithoutActivation; } }
-        protected override void SetVisibleCore(bool value)
-        {
-            if (value) Headless.Prepare(this);
-            base.SetVisibleCore(value);
-        }
-    }
 }

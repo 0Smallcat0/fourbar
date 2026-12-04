@@ -26,7 +26,7 @@ namespace FourBar
             using (MainForm f = new MainForm())
             {
                 f.Show();
-                f.TourSetup(new Linkage(), "Crank-rocker (default)", "Crank-rocker (default)", degrees, null);
+                f.ShowDesign(new Linkage(), "Crank-rocker (default)", "Crank-rocker (default)", degrees, null);
                 check("the status bar shows the effective angle too", f.StatusText.Contains("mu " + eff) && !f.StatusText.Contains(raw));
 
                 // the sliders: a large design widens them, a small one brings them back

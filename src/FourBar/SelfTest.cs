@@ -45,13 +45,13 @@ namespace FourBar
             Section(log, check, "classification and range of motion", () => Classification(log, check));
             Section(log, check, "function synthesis", () => FunctionSynthesis(log, check));
             Section(log, check, "path synthesis", () => PathSearch(log, check));
+            Section(log, check, "case study examples", () => CaseStudyExamples(log, check));
             Section(log, check, "design files", () => Files(log, check));
             Section(log, check, "design database", () => DbTest.Run(log, check));
             Section(log, check, "printed report", () => Report(log, check));
             Section(log, check, "mouse and keyboard", () => InteractionTest.Run(log, check));
             Section(log, check, "undo and redo", () => UndoTest.Run(log, check));
             Section(log, check, "small fixes", () => FixTest.Run(log, check));
-            Section(log, check, "demo tour", () => TourTest.Run(log, check));
             Section(log, check, "languages and layout", () => LangTest.Run(log, check));
             Loc.Chinese = chinese;
 
@@ -564,6 +564,36 @@ namespace FourBar
             }
         }
 
+        /// <summary>The feeder designs of the Examples menu are what the program computes: A is the Hoeken linkage at the scale that first reaches the
+        /// stroke, B and C are reproduced by rerunning the seeded synthesis to the feeder target.</summary>
+        static void CaseStudyExamples(StringBuilder log, Action<string, bool> check)
+        {
+            double scale; Linkage a = CaseStudy.FirstDesign(out scale, System.Threading.CancellationToken.None);
+            double stroke = CaseStudy.Stroke(a, System.Threading.CancellationToken.None);
+            log.AppendLine("  feeder A: scale " + scale + ", stroke " + stroke + " mm");
+            check("feeder A is the Hoeken linkage at the smallest scale (0.01 steps) that reaches the stroke",
+                scale == CaseStudy.ScaleA && stroke >= CaseStudy.StrokeMm && CaseStudy.Stroke(CaseStudy.Scaled(CaseStudy.Hoeken(), scale - 0.01), System.Threading.CancellationToken.None) < CaseStudy.StrokeMm &&
+                DesignStore.Serialize(a) == DesignStore.Serialize(CaseStudy.DesignA()));
+            foreach (bool constrained in new[] { false, true })
+            {
+                PathResult r = CaseStudy.Synthesize(constrained ? CaseStudy.OptionsC(CaseStudy.Seed) : CaseStudy.OptionsB(CaseStudy.Seed), System.Threading.CancellationToken.None);
+                Linkage stored = constrained ? CaseStudy.DesignC() : CaseStudy.DesignB();
+                bool same = r != null && r.Feasible;
+                if (same)
+                {
+                    Linkage m = r.Model;
+                    double[] x = { m.D, m.R2, m.R3, m.R4, m.P, m.Delta, m.Ox, m.Oy, m.Phi }, y = { stored.D, stored.R2, stored.R3, stored.R4, stored.P, stored.Delta, stored.Ox, stored.Oy, stored.Phi };
+                    for (int i = 0; i < x.Length; i++) same &= Math.Abs(x[i] - y[i]) <= 1e-9 * Math.Max(1, Math.Abs(y[i]));
+                    same &= m.Branch == stored.Branch;
+                }
+                check("feeder " + (constrained ? "C" : "B") + " of the Examples menu is reproduced by the seeded synthesis", same);
+            }
+            Linkage c = CaseStudy.DesignC();
+            check("the feeder examples carry the loads, the motor and the requirements of the task",
+                c.Dynamics.Payload == CaseStudy.PayloadKg && c.Motor.Flywheel == CaseStudy.Flywheel && c.Requirements.Stroke && c.Requirements.MinStroke == CaseStudy.StrokeMm &&
+                c.TargetPath != null && DesignStore.ExampleKeys().ContainsKey("Feeder C: constrained path synthesis"));
+        }
+
         static bool Refused(string text)
         {
             try { DesignStore.Parse(text); return false; }
@@ -572,17 +602,25 @@ namespace FourBar
 
         static void Report(StringBuilder log, Action<string, bool> check)
         {
-            using (Bitmap page = new Bitmap(850, 1100))
-            {
-                using (Graphics g = Graphics.FromImage(page))
+            ReportData data = ReportData.Build(Sample(), "self test", 0.6, null, null, System.Threading.CancellationToken.None);
+            check("the report data holds the requirement table, the curves and the verification",
+                data.Requirements != null && data.Requirements.Count > 0 && data.Metrics != null && data.Verification != null && data.Verification.Rows.Count == 13);
+            for (int p = 0; p < ReportPrinter.PageCount; p++)
+                using (Bitmap page = ReportPrinter.Render(data, p, 1))
                 {
-                    g.Clear(Color.White);
-                    ReportPrinter.DrawPage(g, new RectangleF(60, 60, 730, 980), new ReportData { Model = Sample(), Name = "self test", Theta2 = 0.6 });
+                    int top = Ink(page, 60, 400), bottom = Ink(page, 700, 1100), above = Ink(page, 0, 55), below = Ink(page, 1115, page.Height), sides = InkColumns(page, 0, 55) + InkColumns(page, page.Width - 55, page.Width);
+                    log.AppendLine("report page " + (p + 1) + ": dark pixels upper part " + top + ", lower part " + bottom + ", in the margins " + (above + below + sides));
+                    check("report page " + (p + 1) + " has content in the upper and the lower part and nothing in the margins", top > 400 && bottom > 150 && above + below + sides == 0);
                 }
-                int top = Ink(page, 60, 400), bottom = Ink(page, 700, 1040), outside = Ink(page, 1060, 1100);
-                log.AppendLine("report page: dark pixels upper part " + top + ", lower part " + bottom + ", below the margin " + outside);
-                check("the report page is drawn from top to bottom inside the margins", top > 1000 && bottom > 1000 && outside == 0);
-            }
+        }
+
+        static int InkColumns(Bitmap page, int fromX, int toX)
+        {
+            int n = 0;
+            for (int x = fromX; x < toX; x++)
+                for (int y = 0; y < page.Height; y++)
+                    if (page.GetPixel(x, y).GetBrightness() < 0.9f) n++;
+            return n;
         }
 
         static int Ink(Bitmap page, int fromY, int toY)

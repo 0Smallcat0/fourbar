@@ -18,6 +18,17 @@ namespace FourBar
         public string Name, Value, Limit, Method;
         public bool? Passed;
         public bool Enabled;
+
+        /// <summary>The row as shown to the user: requirement, status, value, limit, method (translated).</summary>
+        public string[] Cells()
+        {
+            string status = !Passed.HasValue ? Loc.T("NOT CHECKED") : Loc.T(Passed.Value ? "PASS" : "FAIL");
+            return new[]
+            {
+                Loc.T(Name), status, Value == "yes" || Value == "no" ? Loc.T(Value) : Value, Limit == "required" ? Loc.T(Limit) : Limit,
+                Method.StartsWith("cycle samples=") ? Loc.T("sampled at") + " " + Method.Substring(14) + " " + Loc.T("positions") : Loc.T(Method)
+            };
+        }
     }
 
     public static class Requirements

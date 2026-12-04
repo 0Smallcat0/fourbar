@@ -114,7 +114,27 @@ namespace FourBar
                 f.Synthesize();
                 Inspect(f, "function synthesis (branch defect)", problems);
             }
-            using (CompareForm f = new CompareForm(sample, Loc.T("Crank-rocker (default)"), DesignStore.Examples().Values.ElementAt(1), "x")) Inspect(f, "comparison", problems);
+            using (CompareForm f = new CompareForm(sample, Loc.T("Crank-rocker (default)"), DesignStore.Examples().Values.ElementAt(1), "x"))
+            {
+                Inspect(f, "comparison (computing)", problems);
+                f.Show(); Application.DoEvents();
+                if (!Finish(f.Ready, 60)) problems.Add("comparison did not finish");
+                else Inspect(f, "comparison (results)", problems);
+            }
+            Linkage reportSample = sample.Clone(); reportSample.Motor.Duration = 0.3;
+            using (ReportPreviewForm f = new ReportPreviewForm(reportSample, Loc.T("Crank-rocker (default)"), 0.6, null, null))
+            {
+                Inspect(f, "report preview (computing)", problems);
+                f.Show(); Application.DoEvents();
+                if (!Finish(f.Ready, 120)) problems.Add("report preview did not finish");
+                else
+                    for (int p = 0; p < ReportPrinter.PageCount; p++)
+                    {
+                        Inspect(f, "report preview, page " + (p + 1), problems);
+                        using (Bitmap page = f.PageImage(p, 0.5f)) { }
+                        f.Go(1);
+                    }
+            }
             using (NameDialog f = NameDialog.Create(Loc.T("Rename design"), Loc.T("My design"))) Inspect(f, "name prompt", problems);
 
             // texts that are produced by the analysis and the report
@@ -131,9 +151,16 @@ namespace FourBar
             DesignStore.CheckName(""); DesignStore.CheckName("a/b"); DesignStore.CheckName(new string('x', 90));
             using (Bitmap page = new Bitmap(850, 1100))
             using (Graphics g = Graphics.FromImage(page))
-                ReportPrinter.DrawPage(g, new RectangleF(60, 60, 730, 980), new ReportData { Model = sample, Theta2 = 0.6 });
+                for (int p = 0; p < ReportPrinter.PageCount; p++) ReportPrinter.DrawPage(g, new RectangleF(60, 60, 730, 980), new ReportData { Model = sample, Theta2 = 0.6 }, p);
             ReportTitles(problems);
-            TourTest.Layout(problems);
+        }
+
+        /// <summary>Lets the window finish its background work (the continuation runs on this thread through the message loop).</summary>
+        static bool Finish(System.Threading.Tasks.Task job, int seconds)
+        {
+            DateTime until = DateTime.UtcNow.AddSeconds(seconds);
+            while (!job.IsCompleted && DateTime.UtcNow < until) { Application.DoEvents(); System.Threading.Thread.Sleep(5); }
+            return job.IsCompleted && !job.IsFaulted;
         }
 
         /// <summary>A chart title of the printed report must fit above its chart (half the page width minus the margins).</summary>

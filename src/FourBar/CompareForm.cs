@@ -1,89 +1,145 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.Globalization;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace FourBar
 {
-    /// <summary>Two designs side by side: synchronised animation, a table of the key numbers and overlaid charts.</summary>
+    /// <summary>
+    /// Several designs side by side: their coupler curves overlaid in the drawing plane, their transmission angle and input torque over the crank
+    /// angle, and a table of the metrics. The numbers are computed in the background.
+    /// </summary>
     public class CompareForm : AppForm
     {
-        readonly PreviewPanel left, right;
-        readonly Timer timer;
-        double angleA, angleB;
-        int directionA = 1, directionB = 1;
+        public const int MaxDesigns = 5;
+        readonly List<KeyValuePair<string, Linkage>> designs;
+        readonly DataGridView table;
+        readonly SeriesPlot curves, transmission, torque;
+        readonly Label status;
+        readonly CancellationTokenSource cancellation = new CancellationTokenSource();
+        bool closed;
+        List<DesignMetrics> metrics;
+
+        /// <summary>Completes when all metrics are computed and shown (for the self test).</summary>
+        internal Task Ready { get; private set; }
+        internal IList<DesignMetrics> Metrics { get { return metrics; } }
+        internal int TableRows { get { return table.Rows.Count; } }
 
         public CompareForm(Linkage a, string nameA, Linkage b, string nameB)
+            : this(new List<KeyValuePair<string, Linkage>> { new KeyValuePair<string, Linkage>(nameA, a), new KeyValuePair<string, Linkage>(nameB, b) }) { }
+
+        public CompareForm(IList<KeyValuePair<string, Linkage>> selected)
         {
+            designs = new List<KeyValuePair<string, Linkage>>();
+            foreach (KeyValuePair<string, Linkage> d in selected) if (designs.Count < MaxDesigns) designs.Add(new KeyValuePair<string, Linkage>(d.Key, d.Value.Clone()));
             Font = Loc.Ui();
-            Text = Loc.F("Compare: {0}  vs  {1}", nameA, nameB);
-            ClientSize = new Size(1000, 720);
-            MinimumSize = new Size(800, 600);
+            Text = Loc.T("Compare designs");
+            ClientSize = new Size(1280, 860);
+            MinimumSize = new Size(1000, 700);
             StartPosition = FormStartPosition.CenterParent;
             KeyPreview = true;
             KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); };
 
-            TableLayoutPanel layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 4 };
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
-            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 38));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 214));
-            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 62));
-
-            layout.Controls.Add(Heading(Loc.F("{0}  (solid curves)", nameA)), 0, 0);
-            layout.Controls.Add(Heading(Loc.F("{0}  (dashed curves)", nameB)), 1, 0);
-            left = new PreviewPanel { Dock = DockStyle.Fill };
-            right = new PreviewPanel { Dock = DockStyle.Fill };
-            layout.Controls.Add(left, 0, 1);
+            TableLayoutPanel layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 3 };
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 44));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 56));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 58));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 42));
+            status = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(8, 0, 0, 0), Text = Loc.T("Computing...") };
+            layout.Controls.Add(status, 0, 0);
+            layout.SetColumnSpan(status, 2);
+            curves = new SeriesPlot { Dock = DockStyle.Fill, Curves = true, Title = Loc.T("Coupler curves in the drawing plane (mm)") };
+            Panel right = new Panel { Dock = DockStyle.Fill };
+            transmission = new SeriesPlot { Dock = DockStyle.Top, Height = 250, Title = Loc.T("Effective transmission angle (deg) over the crank angle (deg)"), Warn = 40 };
+            torque = new SeriesPlot { Dock = DockStyle.Fill, Title = Loc.T("Input torque (N·m) over the crank angle (deg), at the design speed") };
+            right.Controls.Add(torque); right.Controls.Add(transmission);
+            layout.Controls.Add(curves, 0, 1);
             layout.Controls.Add(right, 1, 1);
-
-            ListView table = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, GridLines = true };
-            table.Columns.Add(Loc.T("Quantity"), 280);
-            table.Columns.Add(nameA, 340);
-            table.Columns.Add(nameB, 340);
-            Summary sa = Analysis.Analyze(a, 720), sb = Analysis.Analyze(b, 720);
-            Action<string, string, string> row = (q, x, y) => table.Items.Add(new ListViewItem(new[] { q, x, y }));
-            row(Loc.T("Type"), Analysis.TypeText(sa), Analysis.TypeText(sb));
-            row(Loc.T("Ground / crank / coupler / rocker"), Lengths(a), Lengths(b));
-            row(Loc.T("Assembles over"), sa.ValidFraction.ToString("P0"), sb.ValidFraction.ToString("P0"));
-            row(Loc.T("Rocker swing (deg)"), Number(sa, sa.OutMaxDeg - sa.OutMinDeg, "F1"), Number(sb, sb.OutMaxDeg - sb.OutMinDeg, "F1"));
-            row(Loc.T("Min transmission angle (deg)"), Number(sa, sa.MinTrans, "F1"), Number(sb, sb.MinTrans, "F1"));
-            row(Loc.T("Max |omega4 / omega2|"), Number(sa, sa.MaxVelRatio, "F2"), Number(sb, sb.MaxVelRatio, "F2"));
-            row(Loc.T("Max |alpha4 / omega2^2|"), Number(sa, sa.MaxAccRatio, "F2"), Number(sb, sb.MaxAccRatio, "F2"));
-            row(Loc.T("Dead points"), sa.DeadPointsDeg.Count.ToString(), sb.DeadPointsDeg.Count.ToString());
+            table = new DataGridView
+            {
+                Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false, AllowUserToDeleteRows = false, AllowUserToResizeRows = false, RowHeadersVisible = false,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect, MultiSelect = false, BackgroundColor = SystemColors.Window, BorderStyle = BorderStyle.None,
+                AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells, ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize
+            };
+            table.DefaultCellStyle.WrapMode = DataGridViewTriState.True; table.DefaultCellStyle.Padding = new Padding(2);
+            table.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.True;
+            table.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = Loc.T("Quantity"), SortMode = DataGridViewColumnSortMode.NotSortable, AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, FillWeight = 30 });
+            foreach (KeyValuePair<string, Linkage> d in designs)
+                table.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = d.Key, SortMode = DataGridViewColumnSortMode.NotSortable, AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, FillWeight = 70.0f / designs.Count });
             layout.Controls.Add(table, 0, 2);
             layout.SetColumnSpan(table, 2);
-
-            PlotPanel plots = new PlotPanel(ChartSpec.OutputAngle, ChartSpec.Transmission, ChartSpec.VelocityRatio) { Dock = DockStyle.Fill, Model = a, Other = b };
-            layout.Controls.Add(plots, 0, 3);
-            layout.SetColumnSpan(plots, 2);
             Controls.Add(layout);
-
-            angleA = left.Theta2 = Motion.FirstValid(a, 0.6);
-            angleB = right.Theta2 = Motion.FirstValid(b, 0.6);
-            Shown += (s, e) => { left.Show(a); right.Show(b); plots.Theta2 = angleA; plots.Rebuild(); };
-            timer = new Timer { Interval = 30 };
-            timer.Tick += (s, e) =>
-            {
-                // each input turns through its own reachable range; the chart cursor follows the first design
-                angleA = Motion.Next(a, angleA, 0.03, ref directionA);
-                angleB = Motion.Next(b, angleB, 0.03, ref directionB);
-                left.Theta2 = angleA;
-                right.Theta2 = angleB;
-                plots.Theta2 = angleA;
-                left.Invalidate(); right.Invalidate(); plots.Invalidate();
-            };
-            timer.Start();
-            FormClosed += (s, e) => timer.Dispose();
+            FormClosing += (s, e) => { closed = true; cancellation.Cancel(); };
+            FormClosed += (s, e) => cancellation.Dispose();
+            Ready = LoadAsync();
         }
 
-        static Label Heading(string text)
+        async Task LoadAsync()
         {
-            return new Label { Text = text, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Font = Loc.Ui(10, FontStyle.Bold) };
+            List<KeyValuePair<string, Linkage>> work = designs;
+            CancellationToken token = cancellation.Token;
+            try
+            {
+                List<DesignMetrics> result = await Task.Run(() =>
+                {
+                    List<DesignMetrics> list = new List<DesignMetrics>();
+                    foreach (KeyValuePair<string, Linkage> d in work) list.Add(DesignMetrics.Compute(d.Key, d.Value, token));
+                    return list;
+                }, token);
+                if (closed) return;
+                metrics = result;
+                Fill();
+            }
+            catch (OperationCanceledException) { }
         }
 
-        static string Lengths(Linkage m) { return string.Format("{0:F1} / {1:F1} / {2:F1} / {3:F1}", m.D, m.R2, m.R3, m.R4); }
+        void Fill()
+        {
+            List<PlotSeries> shape = new List<PlotSeries>(), mu = new List<PlotSeries>(), tq = new List<PlotSeries>();
+            for (int i = 0; i < metrics.Count; i++)
+            {
+                Color c = ComparePlots.Palette[i % ComparePlots.Palette.Length];
+                shape.Add(new PlotSeries { Name = metrics[i].Name, Color = c, Points = metrics[i].Curve });
+                mu.Add(new PlotSeries { Name = metrics[i].Name, Color = c, Values = metrics[i].Transmission });
+                tq.Add(new PlotSeries { Name = metrics[i].Name, Color = c, Values = metrics[i].Torque });
+            }
+            curves.Series = shape; transmission.Series = mu; torque.Series = tq;
+            curves.Invalidate(); transmission.Invalidate(); torque.Invalidate();
+            table.Rows.Clear();
+            foreach (string[] row in Rows(metrics)) table.Rows.Add(row);
+            status.Text = Loc.T("The torque is computed at the speed of each design (Inverse dynamics window); the straight stroke within the deviation of its design requirement.");
+        }
 
-        static string Number(Summary s, double v, string format) { return s.ValidFraction > 0 ? v.ToString(format) : "-"; }
+        static string Value(double v, string format) { return double.IsFinite(v) ? v.ToString(format, CultureInfo.CurrentCulture) : "—"; }
+
+        /// <summary>The rows of the metric table: the quantity (with its unit) and one value per design.</summary>
+        internal static List<string[]> Rows(IList<DesignMetrics> list)
+        {
+            List<string[]> rows = new List<string[]>();
+            Action<string, Func<DesignMetrics, string>> add = (name, value) =>
+            {
+                string[] row = new string[list.Count + 1]; row[0] = Loc.T(name);
+                for (int i = 0; i < list.Count; i++) row[i + 1] = value(list[i]);
+                rows.Add(row);
+            };
+            add("Type", m => m.Type);
+            add("Ground / crank / coupler / rocker (mm)", m => m.Lengths);
+            add("Assembles over", m => m.ValidFraction.ToString("P0", CultureInfo.CurrentCulture));
+            add("Rocker swing (deg)", m => m.ValidFraction > 0 ? Value(m.RockerSwingDeg, "F1") : "—");
+            add("Min transmission angle (deg)", m => m.ValidFraction > 0 ? Value(m.MinTransmissionDeg, "F1") : "—");
+            add("Dead points", m => m.DeadPoints.ToString());
+            add("Max |omega4 / omega2|", m => m.ValidFraction > 0 ? Value(m.MaxVelocityRatio, "F2") : "—");
+            add("Longest straight stroke (mm) / deviation limit (mm)", m => double.IsFinite(m.Stroke) ? Value(m.Stroke, "F1") + " / " + Value(m.StrokeDeviation, "F2") : "—");
+            add("Design speed (rpm)", m => Value(m.Rpm, "F0"));
+            add("Peak input torque (N·m)", m => Value(m.PeakTorque, "F3"));
+            add("Peak joint reaction (N)", m => Value(m.PeakReaction, "F1"));
+            add("Peak shaking force (N)", m => Value(m.PeakShaking, "F1"));
+            add("Requirements passed / failed / not checked", m => m.Passed + " / " + m.Failed + " / " + m.NotChecked);
+            return rows;
+        }
     }
 }

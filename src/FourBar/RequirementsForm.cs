@@ -76,13 +76,7 @@ namespace FourBar
             {
                 List<RequirementRow> rows = await Task.Run(() => Requirements.Check(snapshot, simulation, token), token);
                 token.ThrowIfCancellationRequested(); if (closed) return;
-                foreach (RequirementRow row in rows)
-                {
-                    string status = !row.Passed.HasValue ? Loc.T("NOT CHECKED") : Loc.T(row.Passed.Value ? "PASS" : "FAIL");
-                    ListViewItem item = new ListViewItem(Loc.T(row.Name)); item.SubItems.Add(status); item.SubItems.Add(row.Value == "yes" || row.Value == "no" ? Loc.T(row.Value) : row.Value);
-                    item.SubItems.Add(row.Limit == "required" ? Loc.T(row.Limit) : row.Limit);
-                    item.SubItems.Add(row.Method.StartsWith("cycle samples=") ? Loc.T("sampled at") + " " + row.Method.Substring(14) + " " + Loc.T("positions") : Loc.T(row.Method)); table.Items.Add(item);
-                }
+                foreach (RequirementRow row in rows) table.Items.Add(new ListViewItem(row.Cells()));
                 overall.Text = Loc.T(Requirements.Overall(rows));
             }
             catch (OperationCanceledException) { if (!closed) overall.Text = Loc.T("Check cancelled."); }

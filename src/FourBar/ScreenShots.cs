@@ -39,20 +39,10 @@ namespace FourBar
             using (CompareForm f = new CompareForm(sample, Loc.T("Crank-rocker (default)"), examples[names[1]], names[1]))
                 Save(f, folder, "compare.png");
 
-            // A4 picture, 150 pixels per inch; the page is laid out in hundredths of an inch like on a printer
-            using (Bitmap page = new Bitmap(1240, 1754))
-            {
-                page.SetResolution(100, 100);        // point sizes then match the printer units below
-                using (Graphics g = Graphics.FromImage(page))
-                {
-                    g.Clear(Color.White);
-                    g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                    g.PageUnit = GraphicsUnit.Display;
-                    g.ScaleTransform(1.5f, 1.5f);
-                    ReportPrinter.DrawPage(g, new RectangleF(60, 60, 707, 1049), new ReportData { Model = sample, Name = Loc.T("Crank-rocker (default)"), Theta2 = 0.9 });
-                }
-                page.Save(Path.Combine(folder, "report.png"), ImageFormat.Png);
-            }
+            ReportData data = ReportData.Build(sample, Loc.T("Crank-rocker (default)"), 0.9, null, null, CancellationToken.None);
+            for (int p = 0; p < ReportPrinter.PageCount; p++)
+                using (Bitmap page = ReportPrinter.Render(data, p, 1.5f))
+                    page.Save(Path.Combine(folder, "report-" + (p + 1) + ".png"), ImageFormat.Png);
             Samples.RemoveTemp();
             return 0;
         }

@@ -19,6 +19,7 @@ namespace FourBar
         public List<PathResult> Candidates;
         public List<double> Convergence;
         public int Generation, Generations, Run, Runs;
+        public long Evaluations;         // candidate designs evaluated by the whole search (all runs and the polishing)
     }
 
     public class PathOptions
@@ -112,6 +113,7 @@ namespace FourBar
         {
             public double[] X = new double[Samples], Y = new double[Samples];
             public double MeanX, MeanY, SumSq;
+            public long Evaluations;     // counted with Interlocked: the evaluations run in parallel
 
             public Target(PointF[] points)
             {
@@ -135,6 +137,7 @@ namespace FourBar
         /// <summary>Evaluate one shape: how well can its coupler curve be laid over the target?</summary>
         static Fit Evaluate(double[] g, int branch, Target target, PathOptions options)
         {
+            Interlocked.Increment(ref target.Evaluations);
             Fit fit = new Fit { Cost = 1e9, Relative = 1e9 };
             double d = g[0], r3 = g[1], r4 = g[2], u = g[3], v = g[4];
             // the crank must turn all the way round, otherwise the curve is not closed
@@ -404,7 +407,7 @@ namespace FourBar
                     Publish(report, best, options.Generations, options, run, candidates, convergence);
                 }
             }
-            if (best != null) { best.Candidates = CandidateCopies(candidates); best.Convergence = new List<double>(convergence); }
+            if (best != null) { best.Candidates = CandidateCopies(candidates); best.Convergence = new List<double>(convergence); best.Evaluations = Interlocked.Read(ref target.Evaluations); }
             return best;
         }
 
