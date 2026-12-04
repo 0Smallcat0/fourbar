@@ -38,6 +38,8 @@ The interface starts in Traditional Chinese; the **Language** menu switches it t
 
 ![Comparison of the three feeder designs](docs/img/compare.png)
 
+*Compare window. Its last row counts the requirements without the motor simulation, so the speed-fluctuation requirement shows as not checked; with the simulation (`--bench`, report Table 6) design C passes every requirement and A and B fail.*
+
 <img src="docs/img/report-preview.png" alt="Print preview of the four-page engineering report" width="560">
 
 ## Verification summary

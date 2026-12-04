@@ -34,9 +34,9 @@ Stroke recomputed from path_*.csv with the program's rule (cross-check of feeder
 | Sec 4.2 text: Ex 4-1 crossed theta4 | -98.00496 vs -98.01 (res 0.00504, tol 0.005) | docs/bench/benchmarks.csv:171 | -98.00496407802875 |
 | Sec 4.2 text: Ex 6-7 theta4 | 57.32488 vs 57.325 (res -0.00012, tol 0.0005) | docs/bench/benchmarks.csv:173 | 57.324880070360805 |
 | Table 3 row 4-1 open theta3_deg | ref 20.3000, FourBar 20.2979, res −0.0021, tol 0.005, PASS | docs/bench/benchmarks.csv:168 | ('20.3', '20.29788278819648', '-0.002117211803522423', '0.005') |
-| Table 3 row 4-1 open theta4_deg | ref 57.3300, FourBar 57.3249, res −0.0051, tol 0.005, FAIL | docs/bench/benchmarks.csv:169 | ('57.33', '57.324880070360805', '-0.005119929639192833', '0.005') |
+| Table 3 row 4-1 open theta4_deg | ref 57.3300, FourBar 57.3249, res −0.00512, tol 0.005, FAIL | docs/bench/benchmarks.csv:169 | ('57.33', '57.324880070360805', '-0.005119929639192833', '0.005') |
 | Table 3 row 4-1 crossed theta3_deg | ref −60.9800, FourBar −60.9780, res +0.0020, tol 0.005, PASS | docs/bench/benchmarks.csv:170 | ('-60.98', '-60.977966795864425', '0.002033204135571509', '0.005') |
-| Table 3 row 4-1 crossed theta4_deg | ref −98.0100, FourBar −98.0050, res +0.0050, tol 0.005, FAIL | docs/bench/benchmarks.csv:171 | ('-98.01', '-98.00496407802875', '0.00503592197125613', '0.005') |
+| Table 3 row 4-1 crossed theta4_deg | ref −98.0100, FourBar −98.0050, res +0.00504, tol 0.005, FAIL | docs/bench/benchmarks.csv:171 | ('-98.01', '-98.00496407802875', '0.00503592197125613', '0.005') |
 | Table 3 row 6-7 theta3_deg | ref 20.2980, FourBar 20.2979, res −1.2×10⁻⁴, tol 0.0005, PASS | docs/bench/benchmarks.csv:172 | ('20.298', '20.29788278819648', '-0.00011721180351997873', '0.0005') |
 | Table 3 row 6-7 theta4_deg | ref 57.3250, FourBar 57.3249, res −1.2×10⁻⁴, tol 0.0005, PASS | docs/bench/benchmarks.csv:173 | ('57.325', '57.324880070360805', '-0.00011992963919738031', '0.0005') |
 | Table 3 row 6-7 omega3 | ref −4.1210, FourBar −4.1209, res +8.6×10⁻⁵, tol 0.0005, PASS | docs/bench/benchmarks.csv:174 | ('-4.121', '-4.120914415347701', '8.558465229935308E-05', '0.0005') |
@@ -132,16 +132,16 @@ Stroke recomputed from path_*.csv with the program's rule (cross-check of feeder
 | {{c}} | 0.02 | docs/bench/design_A.json (requirements / motor), same in design_B.json, design_C.json | 0.02 |
 | {{jf}} | 0.15 | docs/bench/design_A.json (requirements / motor), same in design_B.json, design_C.json | 0.15 |
 | {{rmax}} | 100 | docs/bench/design_A.json (requirements / motor), same in design_B.json, design_C.json | 100 |
-| Table 6: Straight working stroke within 1 mm (mm) | 60.21 / 54.11 / 72.49 | docs/bench/feeder.csv:4 | ['60.20625925064087', '54.113632825185334', '72.49038801371384'] |
+| Table 6: Straight working stroke within 1 mm (mm) | 60.21 / **54.11** / 72.49 | docs/bench/feeder.csv:4 | ['60.20625925064087', '54.113632825185334', '72.49038801371384'] |
 | Table 6: Max. deviation of the stroke from its line (mm) | 0.982 / 0.945 / 0.979 | docs/bench/feeder.csv:5 | ['0.9820677823723267', '0.9446374933837998', '0.979402392452899'] |
 | Table 6: RMS deviation of the stroke (mm) | 0.212 / 0.410 / 0.295 | docs/bench/feeder.csv:6 | ['0.21169841192077368', '0.4104969247324921', '0.2949518987378146'] |
-| Table 6: Min. transmission angle (°) | 23.07 / 2.80 / 40.00 | docs/bench/feeder.csv:7 | ['23.073918065630956', '2.804002657754595', '40.00000000000143'] |
+| Table 6: Min. transmission angle (°) | **23.07** / **2.80** / 40.00 | docs/bench/feeder.csv:7 | ['23.073918065630956', '2.804002657754595', '40.00000000000143'] |
 | Table 6: Full crank rotation | yes / yes / yes | docs/bench/feeder.csv:8 | ['yes', 'yes', 'yes'] |
-| Table 6: Peak \/input torque\/ at 60 rpm (N·m) | 0.238 / 1.982 / 0.426 | docs/bench/feeder.csv:9 | ['0.23763461808933983', '1.9824713060819996', '0.42598519528731804'] |
+| Table 6: Peak \/input torque\/ at 60 rpm (N·m) | 0.238 / **1.982** / 0.426 | docs/bench/feeder.csv:9 | ['0.23763461808933983', '1.9824713060819996', '0.42598519528731804'] |
 | Table 6: RMS input torque at 60 rpm (N·m) | 0.137 / 0.601 / 0.299 | docs/bench/feeder.csv:10 | ['0.13712108641692208', '0.601391803590913', '0.2986216315391512'] |
-| Table 6: Peak joint reaction (N) | 30.1 / 460.5 / 31.4 | docs/bench/feeder.csv:11 | ['30.0668569567799', '460.4905564464226', '31.41184862006043'] |
+| Table 6: Peak joint reaction (N) | 30.1 / **460.5** / 31.4 | docs/bench/feeder.csv:11 | ['30.0668569567799', '460.4905564464226', '31.41184862006043'] |
 | Table 6: Peak shaking force (N) | 37.0 / 49.8 / 36.3 | docs/bench/feeder.csv:12 | ['37.02423039021473', '49.787192652522045', '36.25979708286441'] |
-| Table 6: Speed fluctuation C~s~, flywheel 0.15 kg·m² | 0.062 / 0.259 / 0.136 | docs/bench/feeder.csv:13 | ['0.061898324813562666', '0.2594899254024653', '0.1360835176750469'] |
+| Table 6: Speed fluctuation C~s~, flywheel 0.15 kg·m² | 0.062 / **0.259** / 0.136 | docs/bench/feeder.csv:13 | ['0.061898324813562666', '0.2594899254024653', '0.1360835176750469'] |
 | Table 6: Speed fluctuation C~s~, no flywheel (time step) | 0.301 (1 ms) / 3.765 (0.25 ms) / 0.582 (0.25 ms) | docs/bench/feeder.csv:14 | ['0.3011275153804321 (time step 1 ms)', '3.7649279295027465 (time step 0.25 ms)', '0.5816039842485534 (time step 0.25 ms)'] |
 | Table 6: Mean speed, last turn, with flywheel (rad/s) | 6.325 / 6.290 / 6.314 | docs/bench/feeder.csv:15 | ['6.325325904600539', '6.289554062945942', '6.313832499070359'] |
 | Table 6: **All requirements** | **FAIL** / **FAIL** / PASS | docs/bench/feeder.csv:23 | ['FAIL', 'FAIL', 'PASS'] |
