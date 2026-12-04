@@ -7,4 +7,4 @@
    Put them in `public/cap/A2`, `B2`, `C2` (tab 2, coupler point), `path`, `verify`, `motor`; stills in `public/still/`.
 2. `python` regenerates `src/manifest.ts` from the `t<ms>.png` names (see the comment there).
 3. `npm install`, `npx remotion render src/index.ts FourBarDemo out/demo.mp4 --codec=h264 --crf=16 --muted`.
-4. QA: `node <motion-showreel>/scripts/inspect.mjs qa out/demo.mp4 --audio none --expect-size 1920x1080 --expect-fps 30 --timeline timeline.js`.
+4. QA: `node <motion-showreel>/scripts/inspect.mjs qa out/demo.mp4 --audio none --expect-size 1920x1080 --expect-fps 30 --timeline timeline.js --expect-duration 54.17` (the length in timeline.js `DUR`).
