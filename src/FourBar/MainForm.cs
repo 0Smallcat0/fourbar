@@ -755,7 +755,7 @@ namespace FourBar
         {
             Headless.Message(this,
                 Loc.T("FourBar - planar four-bar linkage analysis and synthesis\r\n" +
-                "Windows Program Design final project\r\n\r\n" +
+                "Started as a course project in Windows Programming, NCKU\r\n\r\n" +
                 "Position: closed-form branch + Newton-Raphson\r\nVelocity and acceleration: Jacobian solve\r\n" +
                 "Function synthesis: Freudenstein, 3 precision points\r\nPath synthesis: differential evolution + Nelder-Mead"),
                 Loc.T("About"), MessageBoxButtons.OK, MessageBoxIcon.Information);

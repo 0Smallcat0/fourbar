@@ -228,11 +228,11 @@ namespace FourBar
             },
             {
                 "FourBar - planar four-bar linkage analysis and synthesis\r\n" +
-                "Windows Program Design final project\r\n\r\n" +
+                "Started as a course project in Windows Programming, NCKU\r\n\r\n" +
                 "Position: closed-form branch + Newton-Raphson\r\nVelocity and acceleration: Jacobian solve\r\n" +
                 "Function synthesis: Freudenstein, 3 precision points\r\nPath synthesis: differential evolution + Nelder-Mead",
                 "FourBar - 平面四連桿機構分析與合成\r\n" +
-                "視窗程式設計期末專題\r\n\r\n" +
+                "起源於成功大學「視窗程式設計」課程專題\r\n\r\n" +
                 "位置：封閉解選分支 + 牛頓－拉弗森法\r\n速度與加速度：解雅可比矩陣\r\n" +
                 "函數合成：Freudenstein 方程式，三個精確點\r\n路徑合成：差分演化 + Nelder-Mead"
             },
