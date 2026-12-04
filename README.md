@@ -102,6 +102,8 @@ The numerical core (`Kinematics.cs`, `Dynamics.cs`, `MotorSimulation.cs`, `PathS
 
 `FourBar.exe --solve problem.json result.json` analyses any planar mechanism written as vector loops, the form used in the course solutions: revolute and prismatic joints, several loops, rolling contact, offset centres of gravity. It returns positions, first- and second-order kinematic coefficients, point velocities and accelerations, A/B inertia coefficients, required input torque, limit and dead positions, time ratio, and motor-driven forward dynamics (course Euler scheme with an RK4 reference). Every pose is cross-checked by finite differences. The input and output format is in [docs/solve-cli.md](docs/solve-cli.md); two worked past-exam files are in [docs/bench/solve-examples](docs/bench/solve-examples). The self-test checks the solver against the closed-form four-bar on 300 random linkages, the closed-form offset slider-crank, and an official past-exam solution. The graphical program below is unchanged.
 
+Benchmark (December 2026): 164 numeric sub-questions from earlier cohorts' 機動學 (kinematics and dynamics of machinery) exams that `--solve` covers, each scored by script against the official TA solution (pass = within 0.5 % or the last printed digit). FourBar with a reference set-up from the question and figure: 145 pass (88.4 %); Claude Sonnet calling `--solve` from the question text alone: 133 (81.1 %); the same model without tools: 124 (75.6 %). The gap is largest on motor-driven forward dynamics (23, 20 and 10 of 24). Most remaining reference misses are graph-read or single Newton–Raphson-step items and typos in the official solutions.
+
 ## Mouse and keys
 
 | Mouse or key | Action |
@@ -200,6 +202,8 @@ FourBar 是 Windows 桌面程式（C#、.NET 10），把一類機構的設計流
 ## 給 AI 呼叫的無視窗機構求解器（`--solve`）
 
 `FourBar.exe --solve problem.json result.json` 分析任何寫成向量迴路的平面機構（課程解答用的寫法）：轉動與滑動接頭、多個迴路、滾動接觸、偏離桿線的質心。輸出位置、一階與二階運動係數、各點速度與加速度、A/B 慣性係數、所需輸入扭矩、極限與死點位置、急回時間比，以及馬達驅動的正向動力學（課程的 Euler 法，並以 RK4 對照）；每個姿態都用有限差分交叉檢查。輸入輸出格式見 [docs/solve-cli.md](docs/solve-cli.md)，兩個過去考題的範例檔在 [docs/bench/solve-examples](docs/bench/solve-examples)。自我測試拿它對 300 組隨機四連桿的封閉解、偏置滑塊曲柄的封閉解，以及一份官方考題解答。圖形介面不變。
+
+基準測試（2026 年 12 月）：取往屆機動學考題中 `--solve` 涵蓋的 164 個數值小題，逐題用程式對官方助教解答評分（誤差在 0.5% 或最後一位數內算通過）。FourBar 加上依題目與附圖寫的參考建模：145 題通過（88.4%）；Claude Sonnet 只看題目文字、自己呼叫 `--solve`：133 題（81.1%）；同一模型不用工具：124 題（75.6%）。差距最大的是馬達驅動的正向動力學（24 題中分別 23、20、10 題）。參考建模沒通過的多半是要從圖上量的題目、只要求單步牛頓迭代的題目，以及官方解答的筆誤。
 
 ## 範圍與限制
 
