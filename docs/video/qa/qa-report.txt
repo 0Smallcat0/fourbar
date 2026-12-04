@@ -1,0 +1,23 @@
+out/demo.mp4
+  1920×1080 · 30.00 fps · 54.17s · audio: no
+
+TECHNICAL CHECKS
+  PASS  file decodes — 1625 frames, 54.17s
+  PASS  size — 1920x1080 (expected 1920x1080)
+  PASS  fps — 30.00 (expected 30)
+  PASS  duration — 54.167s (expected 54.167s)
+  PASS  frame count matches duration × fps — 1625 vs 1625
+  PASS  no audio track (silent piece) — ok
+  PASS  no black frames — none
+
+REVIEW MATERIAL (not pass/fail: look at it and judge)
+  sheet: D:\_ai\fourbar\docs\video\qa\demo-sheet.png
+  phone: D:\_ai\fourbar\docs\video\qa\demo-phone.png
+  frozen ≥ 0.8s: 11.00–12.47s, 14.00–16.70s, 23.67–25.00s, 25.00–28.20s, 28.67–32.20s, 33.07–37.20s, 38.50–45.70s, 46.67–50.70s, 51.17–54.17s (intended hold: HOLDS in timeline.js)
+  hard cuts: none
+  motion per stretch between hard cuts: share of the frame changing per frame step · steps where nothing changes · sudden jumps
+    #1         0.00–54.17s  moving 0.1% · still 69% · jumps 1
+      ↳ sudden jumps at 38.33s: a deliberate hit (inversion, smash), whole-frame churn (noise reseeded every few frames reads as flicker) or a glitch? look with strip --at
+  flash frames (one frame unlike both neighbours, which match each other): none
+
+All technical checks passed. Now review the images against references/review.md.
