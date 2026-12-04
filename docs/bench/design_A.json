@@ -1,0 +1,113 @@
+{
+  "program": "FourBar",
+  "units": {
+    "length": "mm",
+    "angle": "rad unless the name ends in _deg",
+    "time": "s",
+    "mass": "kg",
+    "moment_of_inertia": "kg m^2 about the centre of mass",
+    "force": "N",
+    "torque": "N m",
+    "speed": "rad/s or rpm as named",
+    "gravity": "9.80665 m/s^2 along -y of the drawing plane"
+  },
+  "geometry": {
+    "ground_mm": 25.6,
+    "crank_mm": 12.8,
+    "coupler_mm": 32,
+    "rocker_mm": 32,
+    "coupler_point_distance_from_A_mm": 64,
+    "coupler_point_angle_from_AB_rad": 0,
+    "branch": 1,
+    "branch_meaning": "-1 open circuit, \u002B1 crossed circuit (textbook definition, Norton Ex. 4-1): B lies left (\u002B1) or right (-1) of the line from O4 to A",
+    "O2_x_mm": 0,
+    "O2_y_mm": 0,
+    "ground_angle_rad": 0
+  },
+  "dynamics": {
+    "crank": {
+      "mass_kg": 1,
+      "centre_of_mass_distance_mm": 6.4,
+      "centre_of_mass_offset_rad": 0,
+      "inertia_kg_m2": 1.3653333333333334E-05,
+      "slender_bar_automatic": true,
+      "measured_from": "O2, angle from O2-\u003EA"
+    },
+    "coupler": {
+      "mass_kg": 1,
+      "centre_of_mass_distance_mm": 16,
+      "centre_of_mass_offset_rad": 0,
+      "inertia_kg_m2": 8.533333333333332E-05,
+      "slender_bar_automatic": true,
+      "measured_from": "A, angle from A-\u003EB"
+    },
+    "rocker": {
+      "mass_kg": 1,
+      "centre_of_mass_distance_mm": 16,
+      "centre_of_mass_offset_rad": 0,
+      "inertia_kg_m2": 8.533333333333332E-05,
+      "slender_bar_automatic": true,
+      "measured_from": "O4, angle from O4-\u003EB"
+    },
+    "payload_at_P_kg": 0.5,
+    "force_at_P_x_N": 0,
+    "force_at_P_y_N": 0,
+    "rocker_load_torque_Nm": 0,
+    "design_speed_rpm": 60,
+    "gravity": true,
+    "load_window": false,
+    "load_window_start_deg": 0,
+    "load_window_end_deg": 360,
+    "load_window_meaning": "when on, the force at P and the rocker load torque act only for crank angles from start to end (inclusive, modulo 360)"
+  },
+  "motor": {
+    "stall_torque_Nm": 1.5,
+    "no_load_speed_rpm": 66,
+    "flywheel_kg_m2": 0.15,
+    "viscous_friction_Nm_s": 0.02,
+    "time_step_s": 0.001,
+    "duration_s": 20,
+    "initial_crank_angle_rad": 0,
+    "initial_speed_rad_s": 0
+  },
+  "requirements": {
+    "full_rotation": true,
+    "min_transmission_enabled": true,
+    "min_transmission_deg": 40,
+    "path_enabled": false,
+    "max_path_rms_mm": 1,
+    "max_path_error_mm": 2,
+    "stroke_enabled": true,
+    "min_stroke_mm": 60,
+    "stroke_deviation_mm": 1,
+    "torque_enabled": true,
+    "max_input_torque_Nm": 0.6,
+    "reaction_enabled": true,
+    "max_joint_reaction_N": 100,
+    "fluctuation_enabled": true,
+    "max_speed_fluctuation": 0.2,
+    "no_dead_points": true
+  },
+  "conventions": {
+    "frames": "Linkage frame: O2 at the origin, O4 on \u002Bx at the ground length. Drawing plane = linkage frame turned by ground_angle_rad and moved by (O2_x_mm, O2_y_mm). All positions, vectors and angles in cycle.csv are in the drawing plane.",
+    "angles": "Counter-clockwise positive. theta2 = crank O2-\u003EA, theta3 = coupler A-\u003EB, theta4 = rocker O4-\u003EB. crank_deg is the crank angle in the linkage frame (theta2 = crank_deg \u002B ground angle).",
+    "coupler_point": "P = A \u002B distance * (cos, sin)(theta3 \u002B angle_from_AB).",
+    "centres_of_mass": "G2 = O2 \u002B d2 (cos, sin)(theta2 \u002B offset2); G3 = A \u002B d3 (cos, sin)(theta3 \u002B offset3); G4 = O4 \u002B d4 (cos, sin)(theta4 \u002B offset4).",
+    "joint_forces": "F_O2 = force of the ground on the crank at O2; F_A = force of the crank on the coupler at A; F_B = force of the coupler on the rocker at B; F_O4 = force of the ground on the rocker at O4.",
+    "input_torque": "Torque of the motor on the crank, counter-clockwise positive. In cycle.csv the crank turns at the constant design speed (alpha2 = 0).",
+    "loads": "Payload = point mass at P (inertia and gravity). External force acts at P. Rocker load torque acts on the rocker, counter-clockwise positive.",
+    "shaking": "Shaking force = force of the mechanism on the ground = -(F_O2 \u002B F_O4). Shaking moment = moment of the mechanism on the ground about O2 = -(r_O4 x F_O4) - input torque.",
+    "cycle_equations": "Newton-Euler for the three links (9 linear equations: 8 joint force components and the input torque), kinematics from the closed-form position solution and its exact derivatives.",
+    "motor_model": "Motor torque T_m = stall_torque * (1 - q\u0027/no_load_speed). Equation of motion J(q) q\u0027\u0027 \u002B 0.5 J\u0027(q) q\u0027^2 = T_m - T_static(q) - c q\u0027, with J(q) = flywheel \u002B sum(m v_G^2 \u002B I w^2) per unit crank speed (payload included) and T_static the input torque at zero speed from the force equations (gravity and loads).",
+    "integration": "Fourth-order Runge-Kutta with fixed time step; every step is checked against two half steps and the run stops with an error when they differ by more than 1e-5 (relative).",
+    "sim_csv": "time_s, q_rad (crank angle in the linkage frame, accumulated), speed_rad_s = q\u0027, acceleration_rad_s2 = q\u0027\u0027, motor_torque_Nm = T_m."
+  },
+  "simulation": {
+    "samples": 20001,
+    "stalled": false,
+    "steady": true,
+    "mean_speed_rad_s": 6.325325904600539,
+    "speed_fluctuation": 0.061898324813562666,
+    "speed_fluctuation_meaning": "(max - min) / mean speed over the last full crank turn"
+  }
+}

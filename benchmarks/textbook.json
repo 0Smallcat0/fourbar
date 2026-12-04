@@ -1,0 +1,109 @@
+{
+  "schema": "FourBar textbook benchmark cases, version 1. Each case: id; source (book, edition, example, page); units = the book's length and force units with the factors to mm and N (mass, inertia, torque, velocity and acceleration units are derived from them); linkage = ground, crank, coupler, rocker in the book's length unit, circuit 'open' or 'crossed' (textbook definition), theta2_deg, omega2 (rad/s), alpha2 (rad/s^2); optional masses (mass, cg_distance, cg_angle_deg from the link's line of centres, inertia about the CG), coupler_point (from 'A' along A->B, or from 'coupler_cg'), external_force at the coupler point (magnitude, angle_deg), rocker_torque (counter-clockwise positive), gravity; expected = quantities copied as printed (the string keeps the printed precision) with the printed unit and an optional note. A case with skip = true is not evaluated. The tolerance of each row is half a unit in the last printed digit, converted to FourBar units; it is never tuned.",
+  "cases": [
+    {
+      "id": "schema-example",
+      "skip": true,
+      "source": "schema example, not a source",
+      "units": { "length": "mm", "length_to_mm": 1, "force": "N", "force_to_N": 1 },
+      "linkage": { "ground": 100, "crank": 40, "coupler": 90, "rocker": 70, "circuit": "open", "theta2_deg": 30, "omega2": 1, "alpha2": 0 },
+      "expected": [ { "quantity": "theta4_deg", "printed": "0.00", "unit": "deg" } ]
+    },
+    {
+      "id": "norton6-ex4-1-open",
+      "source": "Norton, Design of Machinery 6th ed., Example 4-1 (position analysis, vector loop), pp. 194-195; same numbers in 5th ed. pp. 190-193",
+      "units": { "length": "mm", "length_to_mm": 1, "force": "N", "force_to_N": 1 },
+      "linkage": { "ground": 100, "crank": 40, "coupler": 120, "rocker": 80, "circuit": "open", "theta2_deg": 40, "omega2": 0, "alpha2": 0 },
+      "expected": [
+        { "quantity": "theta3_deg", "printed": "20.30", "unit": "deg" },
+        { "quantity": "theta4_deg", "printed": "57.33", "unit": "deg", "note": "the book prints this angle as 57.325 in Example 6-7; the exact value 57.32488 rounds to 57.325, which rounds again to 57.33 (double rounding), so the exact value lies 0.0001 deg outside half a unit of the second decimal; the tolerance rule is kept" }
+      ]
+    },
+    {
+      "id": "norton6-ex4-1-crossed",
+      "source": "Norton, Design of Machinery 6th ed., Example 4-1 (position analysis, vector loop), pp. 194-195; same numbers in 5th ed. pp. 190-193",
+      "units": { "length": "mm", "length_to_mm": 1, "force": "N", "force_to_N": 1 },
+      "linkage": { "ground": 100, "crank": 40, "coupler": 120, "rocker": 80, "circuit": "crossed", "theta2_deg": 40, "omega2": 0, "alpha2": 0 },
+      "expected": [
+        { "quantity": "theta3_deg", "printed": "-60.98", "unit": "deg" },
+        { "quantity": "theta4_deg", "printed": "-98.01", "unit": "deg", "note": "the exact value -98.00496 rounds to -98.005 at three decimals and that to -98.01, the same double rounding as the open-circuit theta4 (inferred; the book prints no three-decimal crossed value); the tolerance rule is kept" }
+      ]
+    },
+    {
+      "id": "norton6-ex6-7",
+      "source": "Norton, Design of Machinery 6th ed., Example 6-7 (velocity analysis, vector loop), pp. 323-324",
+      "units": { "length": "mm", "length_to_mm": 1, "force": "N", "force_to_N": 1 },
+      "linkage": { "ground": 100, "crank": 40, "coupler": 120, "rocker": 80, "circuit": "open", "theta2_deg": 40, "omega2": 25, "alpha2": 0 },
+      "expected": [
+        { "quantity": "theta3_deg", "printed": "20.298", "unit": "deg" },
+        { "quantity": "theta4_deg", "printed": "57.325", "unit": "deg" },
+        { "quantity": "omega3", "printed": "-4.121", "unit": "rad/s" },
+        { "quantity": "omega4", "printed": "6.998", "unit": "rad/s" },
+        { "quantity": "VB_x", "printed": "-471.242", "unit": "mm/s" },
+        { "quantity": "VB_y", "printed": "302.243", "unit": "mm/s" }
+      ]
+    },
+    {
+      "id": "norton6-ex7-2",
+      "source": "Norton, Design of Machinery 6th ed., Example 7-2 (acceleration analysis, vector loop), pp. 368-369; alpha3 from eq. (b) (the 269.089 substituted later in eq. (e) is a digit transposition); A_B printed with the label m/sec^2 (the A_BA components beside them, e.g. -14 237, are mm/sec^2 under the same label)",
+      "units": { "length": "mm", "length_to_mm": 1, "force": "N", "force_to_N": 1 },
+      "linkage": { "ground": 100, "crank": 40, "coupler": 120, "rocker": 80, "circuit": "open", "theta2_deg": 40, "omega2": 25, "alpha2": 15 },
+      "expected": [
+        { "quantity": "alpha3", "printed": "296.089", "unit": "rad/s^2" },
+        { "quantity": "alpha4", "printed": "470.134", "unit": "rad/s^2" },
+        { "quantity": "AB_x", "printed": "-33.774", "unit": "m/s^2" },
+        { "quantity": "AB_y", "printed": "17.007", "unit": "m/s^2" }
+      ]
+    },
+    {
+      "id": "norton6-ex11-3",
+      "source": "Norton, Design of Machinery 6th ed., Example 11-3 (dynamic force analysis of a fourbar), pp. 602-605, eq. (h); masses as printed in blobs; the coupler point is 3 in @ 100 deg from the coupler CG; book F32 = -(FourBar F_A), F43 = -(FourBar F_B)",
+      "units": { "length": "in", "length_to_mm": 25.4, "force": "lb", "force_to_N": 4.4482216152605 },
+      "linkage": { "ground": 19, "crank": 5, "coupler": 15, "rocker": 10, "circuit": "open", "theta2_deg": 60, "omega2": 25, "alpha2": -40 },
+      "masses": {
+        "crank": { "mass": 0.004, "cg_distance": 3, "cg_angle_deg": 30, "inertia": 0.4 },
+        "coupler": { "mass": 0.020, "cg_distance": 9, "cg_angle_deg": 45, "inertia": 1.5 },
+        "rocker": { "mass": 0.015, "cg_distance": 5, "cg_angle_deg": 0, "inertia": 0.8 }
+      },
+      "coupler_point": { "from": "coupler_cg", "distance": 3, "angle_deg": 100 },
+      "external_force": { "magnitude": 80, "angle_deg": 330 },
+      "rocker_torque": 120,
+      "gravity": false,
+      "expected": [
+        { "quantity": "theta3_deg", "printed": "20.92", "unit": "deg" },
+        { "quantity": "theta4_deg", "printed": "104.41", "unit": "deg" },
+        { "quantity": "omega3", "printed": "-5.87", "unit": "rad/s" },
+        { "quantity": "omega4", "printed": "7.93", "unit": "rad/s" },
+        { "quantity": "alpha3", "printed": "120.9", "unit": "rad/s^2" },
+        { "quantity": "alpha4", "printed": "276.29", "unit": "rad/s^2" },
+        { "quantity": "F12_x", "printed": "-117.65", "unit": "lb" },
+        { "quantity": "F12_y", "printed": "-107.84", "unit": "lb" },
+        { "quantity": "F32_x", "printed": "118.13", "unit": "lb" },
+        { "quantity": "F32_y", "printed": "100.34", "unit": "lb" },
+        { "quantity": "F43_x", "printed": "-1.34", "unit": "lb" },
+        { "quantity": "F43_y", "printed": "87.43", "unit": "lb" },
+        { "quantity": "F14_x", "printed": "-20.23", "unit": "lb" },
+        { "quantity": "F14_y", "printed": "77.71", "unit": "lb" },
+        { "quantity": "T12", "printed": "243.23", "unit": "lb-in" }
+      ]
+    },
+    {
+      "id": "norton6-ex11-4",
+      "source": "Norton, Design of Machinery 6th ed., Example 11-4 (method of virtual work, same linkage and loads as Example 11-3), pp. 614-615",
+      "units": { "length": "in", "length_to_mm": 25.4, "force": "lb", "force_to_N": 4.4482216152605 },
+      "linkage": { "ground": 19, "crank": 5, "coupler": 15, "rocker": 10, "circuit": "open", "theta2_deg": 60, "omega2": 25, "alpha2": -40 },
+      "masses": {
+        "crank": { "mass": 0.004, "cg_distance": 3, "cg_angle_deg": 30, "inertia": 0.4 },
+        "coupler": { "mass": 0.020, "cg_distance": 9, "cg_angle_deg": 45, "inertia": 1.5 },
+        "rocker": { "mass": 0.015, "cg_distance": 5, "cg_angle_deg": 0, "inertia": 0.8 }
+      },
+      "coupler_point": { "from": "coupler_cg", "distance": 3, "angle_deg": 100 },
+      "external_force": { "magnitude": 80, "angle_deg": 330 },
+      "rocker_torque": 120,
+      "gravity": false,
+      "expected": [
+        { "quantity": "T12", "printed": "243.2", "unit": "lb-in" }
+      ]
+    }
+  ]
+}

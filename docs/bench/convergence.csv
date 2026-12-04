@@ -1,0 +1,48 @@
+study,parameter,parameter_unit,quantity,unit,value,reference_value,error (value - reference)
+time step (RK4),4,ms,crank angle at t = 2 s,rad,8.00449710276705,8.00449710274001,2.7041480166190013E-11
+time step (RK4),4,ms,crank speed at t = 2 s,rad/s,5.562602069583237,5.5626020695037806,7.94564414263732E-11
+time step (RK4),4,ms,"steady mean speed (last turn, 20 s run)",rad/s,6.3138309813667535,6.313832571673278,-1.590306524690277E-06
+time step (RK4),4,ms,"speed fluctuation (max - min) / mean, last turn",-,0.13608074716808827,0.136083935780251,-3.18861216272448E-06
+time step (RK4),2,ms,crank angle at t = 2 s,rad,8.004497102741716,8.00449710274001,1.7070789226636407E-12
+time step (RK4),2,ms,crank speed at t = 2 s,rad/s,5.562602069508783,5.5626020695037806,5.002220859751105E-12
+time step (RK4),2,ms,"steady mean speed (last turn, 20 s run)",rad/s,6.313831997128266,6.313832571673278,-5.745450124550189E-07
+time step (RK4),2,ms,"speed fluctuation (max - min) / mean, last turn",-,0.13608285846083387,0.136083935780251,-1.0773194171198597E-06
+time step (RK4),1,ms,crank angle at t = 2 s,rad,8.004497102740109,8.00449710274001,9.947598300641403E-14
+time step (RK4),1,ms,crank speed at t = 2 s,rad/s,5.562602069504105,5.5626020695037806,3.241851231905457E-13
+time step (RK4),1,ms,"steady mean speed (last turn, 20 s run)",rad/s,6.313832499070359,6.313832571673278,-7.260291923216755E-08
+time step (RK4),1,ms,"speed fluctuation (max - min) / mean, last turn",-,0.1360835176750469,0.136083935780251,-4.181052040974631E-07
+time step (RK4),0.5,ms,crank angle at t = 2 s,rad,8.004497102740004,8.00449710274001,-5.329070518200751E-15
+time step (RK4),0.5,ms,crank speed at t = 2 s,rad/s,5.562602069503806,5.5626020695037806,2.5757174171303632E-14
+time step (RK4),0.5,ms,"steady mean speed (last turn, 20 s run)",rad/s,6.313832541748422,6.313832571673278,-2.992485637065556E-08
+time step (RK4),0.5,ms,"speed fluctuation (max - min) / mean, last turn",-,0.13608388493232182,0.136083935780251,-5.0847929172759265E-08
+time step (RK4),0.25,ms,crank angle at t = 2 s,rad,8.00449710273998,8.00449710274001,-2.842170943040401E-14
+time step (RK4),0.25,ms,crank speed at t = 2 s,rad/s,5.562602069503779,5.5626020695037806,-1.7763568394002505E-15
+time step (RK4),0.25,ms,"steady mean speed (last turn, 20 s run)",rad/s,6.313832563095794,6.313832571673278,-8.577484500449373E-09
+time step (RK4),0.25,ms,"speed fluctuation (max - min) / mean, last turn",-,0.1360839256929089,0.136083935780251,-1.0087342100506547E-08
+time step (RK4),0.0625,ms,"reference run: dt = 0.0625 ms, steady yes",,,,
+"energy drift, free motion (motor, loads, gravity, friction and flywheel off; 60 rpm start; 2 s)",4,ms,"max |E(t) - E(0)| / E(0), E = J(q) q'^2 / 2",-,5.490175129473829E-08,0,5.490175129473829E-08
+"energy drift, free motion (motor, loads, gravity, friction and flywheel off; 60 rpm start; 2 s)",2,ms,"max |E(t) - E(0)| / E(0), E = J(q) q'^2 / 2",-,3.517080917800309E-09,0,3.517080917800309E-09
+"energy drift, free motion (motor, loads, gravity, friction and flywheel off; 60 rpm start; 2 s)",1,ms,"max |E(t) - E(0)| / E(0), E = J(q) q'^2 / 2",-,2.2197053934800247E-10,0,2.2197053934800247E-10
+"energy drift, free motion (motor, loads, gravity, friction and flywheel off; 60 rpm start; 2 s)",0.5,ms,"max |E(t) - E(0)| / E(0), E = J(q) q'^2 / 2",-,1.3946651017067214E-11,0,1.3946651017067214E-11
+"energy drift, free motion (motor, loads, gravity, friction and flywheel off; 60 rpm start; 2 s)",0.25,ms,"max |E(t) - E(0)| / E(0), E = J(q) q'^2 / 2",-,8.746554068587251E-13,0,8.746554068587251E-13
+"energy drift, free motion (motor, loads, gravity, friction and flywheel off; 60 rpm start; 2 s)",0.0625,ms,"max |E(t) - E(0)| / E(0), E = J(q) q'^2 / 2",-,3.635023824362104E-14,0,3.635023824362104E-14
+angular sampling (reference = N = 1440),90,positions per turn,peak |input torque| at the design speed,N*m,0.42592064054832995,0.42598519528731804,-6.455473898808739E-05
+angular sampling (reference = N = 1440),180,positions per turn,peak |input torque| at the design speed,N*m,0.42592442479673787,0.42598519528731804,-6.077049058017536E-05
+angular sampling (reference = N = 1440),360,positions per turn,peak |input torque| at the design speed,N*m,0.42598519528731804,0.42598519528731804,0
+angular sampling (reference = N = 1440),720,positions per turn,peak |input torque| at the design speed,N*m,0.42598519528731804,0.42598519528731804,0
+angular sampling (reference = N = 1440),1440,positions per turn,peak |input torque| at the design speed,N*m,0.42598519528731804,0.42598519528731804,0
+angular sampling (reference = N = 1440),90,positions per turn,peak joint reaction,N,31.41047882226816,31.411904865749744,-0.0014260434815831502
+angular sampling (reference = N = 1440),180,positions per turn,peak joint reaction,N,31.41184862006043,31.411904865749744,-5.624568931494878E-05
+angular sampling (reference = N = 1440),360,positions per turn,peak joint reaction,N,31.41184862006043,31.411904865749744,-5.624568931494878E-05
+angular sampling (reference = N = 1440),720,positions per turn,peak joint reaction,N,31.41189535191086,31.411904865749744,-9.51383888292412E-06
+angular sampling (reference = N = 1440),1440,positions per turn,peak joint reaction,N,31.411904865749744,31.411904865749744,0
+angular sampling (reference = N = 1440),90,positions per turn,minimum transmission angle,deg,40.00000000000143,40.00000000000143,0
+angular sampling (reference = N = 1440),180,positions per turn,minimum transmission angle,deg,40.00000000000143,40.00000000000143,0
+angular sampling (reference = N = 1440),360,positions per turn,minimum transmission angle,deg,40.00000000000143,40.00000000000143,0
+angular sampling (reference = N = 1440),720,positions per turn,minimum transmission angle,deg,40.00000000000143,40.00000000000143,0
+angular sampling (reference = N = 1440),1440,positions per turn,minimum transmission angle,deg,40.00000000000143,40.00000000000143,0
+angular sampling (reference = N = 1440),90,positions per turn,longest straight stroke (1 mm),mm,71.89240359080134,72.56102070726341,-0.6686171164620731
+angular sampling (reference = N = 1440),180,positions per turn,longest straight stroke (1 mm),mm,72.49038793177388,72.56102070726341,-0.0706327754895284
+angular sampling (reference = N = 1440),360,positions per turn,longest straight stroke (1 mm),mm,72.49038801371384,72.56102070726341,-0.07063269354956958
+angular sampling (reference = N = 1440),720,positions per turn,longest straight stroke (1 mm),mm,72.4903880250697,72.56102070726341,-0.070632682193704
+angular sampling (reference = N = 1440),1440,positions per turn,longest straight stroke (1 mm),mm,72.56102070726341,72.56102070726341,0

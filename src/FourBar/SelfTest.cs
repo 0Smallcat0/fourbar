@@ -50,6 +50,7 @@ namespace FourBar
             Section(log, check, "path synthesis", () => PathSearch(log, check));
             Section(log, check, "case study examples", () => CaseStudyExamples(log, check));
             Section(log, check, "export", () => ExportChecks(log, check));
+            Section(log, check, "benchmarks", () => BenchChecks(log, check));
             Section(log, check, "design files", () => Files(log, check));
             Section(log, check, "design database", () => DbTest.Run(log, check));
             Section(log, check, "printed report", () => Report(log, check));
@@ -690,6 +691,36 @@ namespace FourBar
                 check("export: params.json parses and gives back the exact parameters of the design", json);
             }
             Directory.Delete(folder, true);
+        }
+
+        /// <summary>A full --bench run.</summary>
+        static void BenchChecks(StringBuilder log, Action<string, bool> check)
+        {
+            // --bench: every file, analytic and hand-derived rows pass, every textbook row passes or carries a note that explains it
+            string bench = Path.Combine(Path.GetTempPath(), "FourBarBenchTest");
+            if (Directory.Exists(bench)) Directory.Delete(bench, true);
+            int benchCode = Benchmarks.Run(bench);
+            string[] names = { "benchmarks.csv", "convergence.csv", "seeds.csv", "feeder.csv", "verification.csv", "target.csv",
+                "design_A.json", "design_B.json", "design_C.json", "path_C.csv", "angle_C.csv", "speed_C.csv" };
+            bool all = benchCode == 0;
+            foreach (string n in names) all &= File.Exists(Path.Combine(bench, n));
+            check("bench: --bench writes every result file", all);
+            List<Benchmarks.Row> rows = Benchmarks.Cases(File.ReadAllText(Benchmarks.TextbookFile()));
+            int analytic = rows.Count(r => r.Analytic), textbook = rows.Count(r => !r.Analytic && r.Verdict != null && !r.Verdict.StartsWith("COMPUTED"));
+            int analyticPass = rows.Count(r => r.Analytic && r.Verdict == "PASS");
+            int textbookOk = rows.Count(r => !r.Analytic && !r.Verdict.StartsWith("COMPUTED") && (r.Verdict == "PASS" || r.Source.Contains("; note: ")));
+            log.AppendLine("  bench: " + analyticPass + " of " + analytic + " analytic and hand-derived rows pass; " +
+                rows.Count(r => !r.Analytic && r.Verdict == "PASS") + " of " + textbook + " textbook rows pass");
+            check("bench: every analytic and hand-derived row passes", analytic > 100 && analyticPass == analytic);
+            check("bench: every textbook row (Norton) passes or carries its explanation", textbook >= 30 && textbookOk == textbook);
+            if (all)
+            {
+                string verification = File.ReadAllText(Path.Combine(bench, "verification.csv"));
+                check("bench: the 13 checks of the verification window run on design C and pass", verification.Contains("all checks PASS") &&
+                    verification.TrimEnd('\n').Split('\n').Length == 15);
+                check("bench: every result file starts with a header line", names.Where(n => n.EndsWith(".csv")).All(n => File.ReadLines(Path.Combine(bench, n)).First().Contains(",")));
+            }
+            Directory.Delete(bench, true);
         }
 
         static bool Refused(string text)

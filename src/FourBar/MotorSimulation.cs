@@ -71,7 +71,8 @@ namespace FourBar
             return double.IsFinite(acceleration) && double.IsFinite(torque);
         }
 
-        public static MotorResult Run(Linkage source, MotorParameters motor, double initialAngle, double initialSpeed, CancellationToken cancel)
+        /// <param name="checkStep">false: plain fixed-step RK4 without the comparison against two half steps (used by the time-step convergence study).</param>
+        public static MotorResult Run(Linkage source, MotorParameters motor, double initialAngle, double initialSpeed, CancellationToken cancel, bool checkStep = true)
         {
             MotorResult result = new MotorResult();
             if (!FullRotation(source)) { result.Error = "Input cannot rotate continuously without a singularity."; return result; }
@@ -87,6 +88,12 @@ namespace FourBar
                 result.Samples.Add(new MotorSample { Time = t, Q = q, Speed = w, Acceleration = a, Torque = torque });
                 if (i == count) break;
                 double h = Math.Min(motor.Step, motor.Duration - t), nextQ, nextW, halfQ, halfW, refinedQ, refinedW;
+                if (!checkStep)
+                {
+                    if (!Step(model, motor, q, w, h, out nextQ, out nextW)) { result.Error = "Singular or non-finite simulation state."; return result; }
+                    q = nextQ; w = nextW; t += h;
+                    continue;
+                }
                 if (!Step(model, motor, q, w, h, out nextQ, out nextW) ||
                     !Step(model, motor, q, w, h / 2, out halfQ, out halfW) ||
                     !Step(model, motor, halfQ, halfW, h / 2, out refinedQ, out refinedW))

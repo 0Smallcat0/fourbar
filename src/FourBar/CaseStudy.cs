@@ -149,11 +149,21 @@ namespace FourBar
         /// <summary>The Hoeken straight-line linkage: ground 2, crank 1, coupler 2.5, rocker 2.5, P on the coupler line 5 from A (crank 40 mm).</summary>
         public static Linkage Hoeken() { return new Linkage { D = 80, R2 = 40, R3 = 100, R4 = 100, P = 200, Delta = 0 }; }
 
-        /// <summary>The same design without the flywheel on the crank (for the comparison of the speed fluctuation).</summary>
-        public static MotorResult SimulateWithoutFlywheel(Linkage m, CancellationToken cancel)
+        /// <summary>The same design without the flywheel on the crank (for the comparison of the speed fluctuation). Without the flywheel the
+        /// crank speed changes much faster, so when the step check of the simulation fails the step is divided by 4 (at most 3 times);
+        /// <paramref name="step"/> is the step used (s).</summary>
+        public static MotorResult SimulateWithoutFlywheel(Linkage m, CancellationToken cancel, out double step)
         {
             Linkage c = m.Clone(); c.Motor.Flywheel = 0;
-            return MotorSimulation.Run(c, c.Motor, 0, 0, cancel);
+            MotorResult r = null;
+            for (int i = 0; i < 4; i++)
+            {
+                r = MotorSimulation.Run(c, c.Motor, 0, 0, cancel);
+                if (r.Error == null) break;
+                c.Motor.Step /= 4;
+            }
+            step = c.Motor.Step;
+            return r;
         }
     }
 }
